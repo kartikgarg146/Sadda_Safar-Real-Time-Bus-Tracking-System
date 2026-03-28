@@ -1,0 +1,10 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+    {{ block.super }}
+    <li>
+        <a href="{% url 'admin:gps_dashboard' %}" class="viewlink" style="background: #667eea; color: white; padding: 8px 15px; border-radius: 4px; text-decoration: none; display: inline-block; margin-left: 10px;">
+            📊 GPS Dashboard
+        </a>
+    </li>
+{% endblock %}

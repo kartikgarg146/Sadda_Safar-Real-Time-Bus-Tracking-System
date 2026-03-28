@@ -1,0 +1,11 @@
+route_number,name,route_type,start_city,end_city,start_location,end_location,distance_km,estimated_duration_minutes,trips_per_day,is_active
+PB-201,Patiala to Chandigarh Express,EXPRESS,Patiala,Chandigarh,Patiala Bus Stand,Chandigarh ISBT-43,65.3,75,14,True
+PB-202,Bathinda to Amritsar Highway,REGULAR,Bathinda,Amritsar,Bathinda Junction,Golden Temple Complex,245.8,180,8,True
+PB-203,Mohali Circular Route,CIRCULAR,Mohali,Mohali,Sector 70,Sector 70,28.5,50,20,True
+PB-204,Jalandhar to Ludhiana Direct,EXPRESS,Jalandhar,Ludhiana,Jalandhar City Center,Ludhiana Railway Station,85.2,90,12,True
+PB-205,Hoshiarpur to Chandigarh,REGULAR,Hoshiarpur,Chandigarh,Hoshiarpur Bus Stand,Chandigarh Sector 17,120.4,150,10,True
+PB-206,Gurdaspur Border Route,REGULAR,Gurdaspur,Pathankot,Gurdaspur Bus Stand,Pathankot Cantt,45.6,60,15,True
+PB-207,Sangrur to Patiala Local,REGULAR,Sangrur,Patiala,Sangrur City,Patiala Fort,48.3,65,18,True
+PB-208,Kapurthala Heritage Route,CIRCULAR,Kapurthala,Kapurthala,Jagatjit Palace,Jagatjit Palace,15.2,35,12,True
+PB-209,Moga to Ferozepur Express,EXPRESS,Moga,Ferozepur,Moga Bus Stand,Ferozepur Cantt,78.9,95,9,True
+PB-210,Faridkot to Bathinda Highway,REGULAR,Faridkot,Bathinda,Faridkot Fort,Bathinda Thermal Plant,105.7,120,11,True

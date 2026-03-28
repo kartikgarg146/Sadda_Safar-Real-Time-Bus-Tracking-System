@@ -1,0 +1,348 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Bus {{ bus.bus_number }}</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+        
+        .passenger-header {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+            color: white;
+            padding: 1.25rem 2rem;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.25);
+            z-index: 1000;
+        }
+        
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .bus-icon {
+            font-size: 2rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+        
+        .header-text h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.025em;
+        }
+        
+        .header-text p {
+            font-size: 0.875rem;
+            opacity: 0.9;
+            margin: 0.25rem 0 0;
+        }
+        
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 0.625rem 1.25rem;
+            border-radius: 50px;
+            font-size: 0.875rem;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+        }
+        
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            height: calc(100vh - 82px);
+        }
+        
+        .map-container {
+            position: relative;
+            background: #e5e7eb;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .side-panel {
+            background: white;
+            overflow-y: auto;
+            box-shadow: -4px 0 24px rgba(0,0,0,0.06);
+        }
+        
+        .panel-section {
+            padding: 1.75rem 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        .panel-section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.075em;
+            color: #64748b;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .eta-card {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border: 2px solid #10b981;
+            padding: 2rem 1.75rem;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.12);
+            margin-bottom: 1.25rem;
+        }
+        
+        .eta-subtitle {
+            font-size: 0.8125rem;
+            color: #065f46;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .eta-time {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #047857;
+            margin: 0.5rem 0;
+            letter-spacing: -0.025em;
+        }
+        
+        .auto-refresh-notice {
+            text-align: center;
+            padding: 0.875rem;
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            color: #1e40af;
+            font-size: 0.8125rem;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .label {
+            font-size: 0.875rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        
+        .value {
+            font-size: 0.875rem;
+            color: #0f172a;
+            font-weight: 600;
+        }
+        
+        .status-on-time {
+            color: #10b981 !important;
+        }
+        
+        .status-delayed {
+            color: #ef4444 !important;
+        }
+        
+        .status-offline {
+            color: #6b7280 !important;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr 360px;
+            }
+        }
+        
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+            }
+            
+            .side-panel {
+                max-height: 45vh;
+                border-top: 2px solid #e5e7eb;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .passenger-header {
+                padding: 1rem;
+            }
+            
+            .header-content {
+                gap: 0.75rem;
+            }
+            
+            .header-text h1 {
+                font-size: 1.25rem;
+            }
+            
+            .panel-section {
+                padding: 1.25rem 1rem;
+            }
+            
+            .eta-time {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="passenger-header">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="bus-icon">🚌</div>
+                <div class="header-text">
+                    <h1>Bus {{ bus.bus_number }}</h1>
+                    <p>{% if route %}{{ route.name }}{% else %}Live Tracking{% endif %}</p>
+                </div>
+            </div>
+            <div class="live-indicator">
+                <div class="live-dot"></div>
+                <span>LIVE TRACKING</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+        
+        <div class="side-panel">
+            <div class="panel-section">
+                <h3 class="section-title"><span>⏱️</span> Estimated Arrival</h3>
+                <div class="eta-card">
+                    <p class="eta-subtitle">Arriving In</p>
+                    <div class="eta-time" id="eta-display">-- min</div>
+                    <p class="eta-subtitle">To nearest stop</p>
+                </div>
+                <div class="auto-refresh-notice">
+                    🔄 Auto-refreshing every 10 seconds
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3 class="section-title"><span>📊</span> Live Status</h3>
+                <div class="info-item">
+                    <span class="label">Current Speed</span>
+                    <span class="value" id="speed-display">-- km/h</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Delay Status</span>
+                    <span class="value status-on-time" id="delay-display">On Time</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Last Updated</span>
+                    <span class="value" id="last-update-display">Just now</span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3 class="section-title"><span>🚌</span> Bus Information</h3>
+                <div class="info-item">
+                    <span class="label">Bus Number</span>
+                    <span class="value">{{ bus.bus_number }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Type</span>
+                    <span class="value">{{ bus.bus_type }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Driver</span>
+                    <span class="value">{{ bus.driver_name }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Capacity</span>
+                    <span class="value">{{ bus.capacity }} seats</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <script>
+        const BUS_DATA = {
+            id: {{ bus.id }},
+            bus_number: "{{ bus.bus_number }}",
+            is_demo: {{ bus.is_demo|lower }},
+            route_stops: {{ route_stops|safe }},
+            current_location: {{ current_location|safe }}
+        };
+        
+        // Debug: Log BUS_DATA to console
+        console.log('BUS_DATA loaded:', BUS_DATA);
+        console.log('Current location:', BUS_DATA.current_location);
+    </script>
+    
+    <script src="{% static 'core/js/passenger_track.js' %}"></script>
+</body>
+</html>

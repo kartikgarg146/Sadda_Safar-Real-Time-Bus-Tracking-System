@@ -1,0 +1,418 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track {{ bus.bus_number }}</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; }
+        .header {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+        }
+        .live-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .container {
+            display: flex;
+            height: calc(100vh - 70px);
+            flex-direction: row;
+        }
+        #map {
+            flex: 1;
+            height: 100%;
+            min-height: 300px;
+        }
+        .sidebar {
+            width: 350px;
+            background: white;
+            padding: 1.5rem;
+            overflow-y: auto;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+        }
+        .info { 
+            margin: 1rem 0; 
+            padding: 0.75rem; 
+            background: #f3f4f6; 
+            border-radius: 6px;
+            word-wrap: break-word;
+        }
+        .eta-box {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            border: 2px solid #10b981;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        .eta-time { font-size: 2rem; font-weight: bold; color: #047857; }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+            .header {
+                padding: 0.75rem 1rem;
+            }
+            .header h1 {
+                font-size: 1.2rem;
+                flex: 1 1 100%;
+            }
+            .live-badge {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.85rem;
+            }
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+            #map {
+                height: 50vh;
+                min-height: 300px;
+                order: 1;
+            }
+            .sidebar {
+                width: 100%;
+                order: 2;
+                max-height: 50vh;
+                padding: 1rem;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            }
+            .eta-box {
+                padding: 1rem;
+                margin: 0.75rem 0;
+            }
+            .eta-time {
+                font-size: 1.5rem;
+            }
+            .sidebar h3 {
+                font-size: 1rem;
+                margin-top: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 0.5rem 0.75rem;
+            }
+            .header h1 {
+                font-size: 1rem;
+            }
+            .live-badge {
+                padding: 0.3rem 0.6rem;
+                font-size: 0.8rem;
+            }
+            .live-dot {
+                width: 8px;
+                height: 8px;
+            }
+            .sidebar {
+                padding: 0.75rem;
+            }
+            .eta-box {
+                padding: 0.75rem;
+            }
+            .eta-time {
+                font-size: 1.25rem;
+            }
+            .info {
+                padding: 0.5rem;
+                font-size: 0.9rem;
+                margin: 0.5rem 0;
+            }
+            .sidebar h3 {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚌 Bus {{ bus.bus_number }}</h1>
+        <div class="live-badge">
+            <div class="live-dot"></div>
+            <span>LIVE</span>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div id="map"></div>
+        <div class="sidebar">
+            <div class="eta-box">
+                <div style="font-size: 0.9rem; color: #065f46; margin-bottom: 0.5rem;">CURRENT SPEED</div>
+                <div class="eta-time" id="speedDisplay">-- km/h</div>
+                <div style="font-size: 0.8rem; color: #065f46; margin-top: 0.5rem;">Real-time speed</div>
+            </div>
+            
+            <div class="info" style="background: #dbeafe; color: #1e40af; text-align: center;">
+                🔄 Auto-refreshing every 5 seconds
+            </div>
+            
+            <h3>📊 Live Status</h3>
+            <div class="info">
+                <div><strong>Speed:</strong> <span id="speed">-- km/h</span></div>
+                <div><strong>Status:</strong> <span id="status" style="color: #10b981;">On Time</span></div>
+                <div><strong>Updated:</strong> <span id="updated">Just now</span></div>
+            </div>
+            
+            <h3>🚌 Bus Info</h3>
+            <div class="info">
+                <div><strong>Number:</strong> {{ bus.bus_number }}</div>
+                <div><strong>Driver:</strong> {{ bus.driver_name }}</div>
+                <div><strong>Type:</strong> {{ bus.bus_type }}</div>
+            </div>
+
+            <h3 style="margin-top: 1.5rem;">🔔 Live Alerts</h3>
+            <div id="alertsContainer" style="margin-top: 0.5rem;">
+                <div class="info" style="background: #f0f9ff; color: #0369a1; text-align: center; font-size: 0.85rem;">
+                    Loading alerts...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const BUS_ID = {{ bus.id }};
+        const BUS_NUMBER = "{{ bus.bus_number }}";
+        const CURRENT_LOC = {{ current_location|safe }};
+        
+        console.log('Passenger view - Bus ID:', BUS_ID);
+        console.log('Current Location:', CURRENT_LOC);
+        
+        let map, busMarker;
+        let lastUpdateTime = null;
+        
+        function formatTime(date) {
+            return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+        
+        function getTimeSince(timestamp) {
+            const now = new Date();
+            const then = new Date(timestamp);
+            const seconds = Math.floor((now - then) / 1000);
+            
+            if (seconds < 60) return `${seconds} seconds ago`;
+            if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes ago`;
+            return `${Math.floor(seconds / 3600)} hours ago`;
+        }
+        
+        function initMap() {
+            console.log('Initializing passenger map...');
+            
+            const lat = CURRENT_LOC ? CURRENT_LOC.latitude : 30.210833;
+            const lng = CURRENT_LOC ? CURRENT_LOC.longitude : 74.945556;
+            
+            console.log('Map center:', lat, lng);
+            
+            map = L.map('map').setView([lat, lng], 15);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+            
+            console.log('Map created');
+            
+            if (CURRENT_LOC) {
+                addBusMarker(lat, lng);
+                lastUpdateTime = new Date(CURRENT_LOC.timestamp);
+                updateLastUpdatedDisplay();
+            }
+            
+            setTimeout(() => {
+                map.invalidateSize();
+                console.log('Map size invalidated');
+            }, 100);
+            
+            console.log('Map initialization complete');
+        }
+        
+        function addBusMarker(lat, lng) {
+            const icon = L.divIcon({
+                html: '<div style="background:#10b981;width:40px;height:40px;border-radius:50%;border:4px solid white;box-shadow:0 4px 12px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:20px;">🚌</div>',
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+            
+            if (busMarker) {
+                busMarker.setLatLng([lat, lng]);
+            } else {
+                busMarker = L.marker([lat, lng], { icon }).addTo(map);
+                busMarker.bindPopup(`<b>Bus ${BUS_NUMBER}</b><br>🟢 LIVE`);
+            }
+        }
+        
+        function updateLastUpdatedDisplay() {
+            if (lastUpdateTime) {
+                const timeSince = getTimeSince(lastUpdateTime);
+                document.getElementById('updated').textContent = timeSince;
+            }
+        }
+        
+        async function updateLocation() {
+            try {
+                console.log('Fetching location update...');
+                const response = await fetch(`/api/bus/${BUS_ID}/location/`);
+                const result = await response.json();
+                
+                console.log('Location update response:', result);
+                
+                if (result.success && result.data.current_location) {
+                    const loc = result.data.current_location;
+                    console.log('Current location:', loc);
+                    console.log('Driver online status:', result.data.driver_online);
+                    
+                    addBusMarker(loc.latitude, loc.longitude);
+                    map.setView([loc.latitude, loc.longitude], 15);
+                    
+                    // Update speed in main display box
+                    const speed = (loc.speed_kmh || 0).toFixed(1);
+                    document.getElementById('speedDisplay').textContent = speed + ' km/h';
+                    
+                    // Also update speed in status section
+                    document.getElementById('speed').textContent = speed + ' km/h';
+                    
+                    // Update last update time
+                    lastUpdateTime = new Date(loc.timestamp);
+                    updateLastUpdatedDisplay();
+                    
+                    // Update driver status with proper styling
+                    const statusElement = document.getElementById('status');
+                    if (result.data.driver_online) {
+                        statusElement.textContent = '🟢 LIVE';
+                        statusElement.style.color = '#10b981';
+                        statusElement.style.fontWeight = 'bold';
+                        console.log('Status updated to: LIVE');
+                    } else {
+                        statusElement.textContent = '🔴 OFFLINE';
+                        statusElement.style.color = '#ef4444';
+                        statusElement.style.fontWeight = 'bold';
+                        console.log('Status updated to: OFFLINE');
+                    }
+                } else {
+                    // No location data
+                    console.warn('No location data in response:', result);
+                    const statusElement = document.getElementById('status');
+                    statusElement.textContent = '⚫ NO DATA';
+                    statusElement.style.color = '#6b7280';
+                }
+            } catch (error) {
+                console.error('Update error:', error);
+                const statusElement = document.getElementById('status');
+                statusElement.textContent = '⚠️ ERROR';
+                statusElement.style.color = '#f59e0b';
+            }
+        }
+        
+        // Update "time since" display every second
+        setInterval(() => {
+            updateLastUpdatedDisplay();
+        }, 1000);
+
+        // Fetch and display alerts
+        async function fetchAlerts() {
+            try {
+                const response = await fetch(`/api/passenger-alerts/?route_id={% if bus.route %}{{ bus.route.id }}{% endif %}`);
+                const data = await response.json();
+                
+                const alertsContainer = document.getElementById('alertsContainer');
+                
+                if (data.alerts && data.alerts.length > 0) {
+                    let html = '';
+                    data.alerts.forEach(alert => {
+                        const time = new Date(alert.time).toLocaleTimeString('en-US', {
+                            hour: 'numeric',
+                            minute: '2-digit'
+                        });
+                        
+                        let bgColor = '#f0f9ff';
+                        let textColor = '#0369a1';
+                        let icon = 'ℹ️';
+                        
+                        if (alert.type.includes('Delay')) {
+                            bgColor = '#fee2e2';
+                            textColor = '#991b1b';
+                            icon = '⏰';
+                        } else if (alert.type.includes('Arrival')) {
+                            bgColor = '#d1fae5';
+                            textColor = '#065f46';
+                            icon = '📍';
+                        } else if (alert.type.includes('Departure')) {
+                            bgColor = '#dbeafe';
+                            textColor = '#1e40af';
+                            icon = '🚀';
+                        }
+                        
+                        html += `
+                            <div class="info" style="background: ${bgColor}; color: ${textColor}; margin-bottom: 0.5rem;">
+                                <div style="display: flex; align-items: start; gap: 0.5rem;">
+                                    <span style="font-size: 1.2rem;">${icon}</span>
+                                    <div style="flex: 1;">
+                                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Bus ${alert.bus_number}</div>
+                                        <div style="font-size: 0.85rem;">${alert.message}</div>
+                                        <div style="font-size: 0.75rem; opacity: 0.7; margin-top: 0.25rem;">${time}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    alertsContainer.innerHTML = html;
+                } else {
+                    alertsContainer.innerHTML = `
+                        <div class="info" style="background: #f0fdf4; color: #166534; text-align: center; font-size: 0.85rem;">
+                            ✅ No alerts. All buses running smoothly!
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error fetching alerts:', error);
+                document.getElementById('alertsContainer').innerHTML = `
+                    <div class="info" style="background: #fef2f2; color: #991b1b; text-align: center; font-size: 0.85rem;">
+                        ⚠️ Unable to load alerts
+                    </div>
+                `;
+            }
+        }
+
+        // Fetch alerts on load and refresh every 30 seconds
+        fetchAlerts();
+        setInterval(fetchAlerts, 30000);
+        
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                initMap();
+                updateLocation();
+                // Auto-refresh location every 5 seconds for real-time tracking
+                setInterval(updateLocation, 5000);
+            }, 100);
+        });
+    </script>
+</body>
+</html>

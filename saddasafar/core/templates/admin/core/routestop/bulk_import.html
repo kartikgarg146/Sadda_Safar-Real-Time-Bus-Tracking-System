@@ -1,0 +1,233 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+<style>
+    .upload-container {
+        max-width: 900px;
+        margin: 30px auto;
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .upload-box {
+        border: 3px dashed #417690;
+        border-radius: 8px;
+        padding: 40px;
+        text-align: center;
+        background: #f8f9fa;
+        margin: 20px 0;
+    }
+    
+    .upload-box:hover {
+        background: #e9ecef;
+        cursor: pointer;
+    }
+    
+    .file-input {
+        display: none;
+    }
+    
+    .upload-btn {
+        background: #417690;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 5px;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+    
+    .upload-btn:hover {
+        background: #2d5468;
+    }
+    
+    .format-guide {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 5px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .format-guide h3 {
+        margin-top: 0;
+        color: #856404;
+    }
+    
+    .csv-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 15px 0;
+        font-size: 13px;
+    }
+    
+    .csv-table th,
+    .csv-table td {
+        border: 1px solid #dee2e6;
+        padding: 8px;
+        text-align: left;
+    }
+    
+    .csv-table th {
+        background: #f8f9fa;
+        font-weight: bold;
+    }
+    
+    .required {
+        color: #dc3545;
+    }
+    
+    .download-sample {
+        display: inline-block;
+        background: #28a745;
+        color: white;
+        padding: 10px 20px;
+        text-decoration: none;
+        border-radius: 5px;
+        margin: 10px 0;
+    }
+    
+    .download-sample:hover {
+        background: #218838;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <h1>📤 Bulk Import Route Stops from CSV</h1>
+    <p>Upload a CSV file to create or update multiple route stops at once.</p>
+    
+    <div class="format-guide">
+        <h3>📋 CSV Format Requirements</h3>
+        <p>Your CSV file must include the following columns:</p>
+        
+        <table class="csv-table">
+            <thead>
+                <tr>
+                    <th>Column Name</th>
+                    <th>Required</th>
+                    <th>Type</th>
+                    <th>Example</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>route_number</td>
+                    <td class="required">✅ Yes</td>
+                    <td>Text</td>
+                    <td>PB-001</td>
+                    <td>Must match existing route</td>
+                </tr>
+                <tr>
+                    <td>stop_name</td>
+                    <td class="required">✅ Yes</td>
+                    <td>Text</td>
+                    <td>Ludhiana Bus Stand</td>
+                    <td>Stop name</td>
+                </tr>
+                <tr>
+                    <td>stop_order</td>
+                    <td class="required">✅ Yes</td>
+                    <td>Number</td>
+                    <td>1</td>
+                    <td>Sequence number (1, 2, 3...)</td>
+                </tr>
+                <tr>
+                    <td>latitude</td>
+                    <td>No</td>
+                    <td>Number</td>
+                    <td>30.9010</td>
+                    <td>GPS latitude</td>
+                </tr>
+                <tr>
+                    <td>longitude</td>
+                    <td>No</td>
+                    <td>Number</td>
+                    <td>75.8573</td>
+                    <td>GPS longitude</td>
+                </tr>
+                <tr>
+                    <td>scheduled_arrival_time</td>
+                    <td>No</td>
+                    <td>Time</td>
+                    <td>06:00</td>
+                    <td>Format: HH:MM (24-hour)</td>
+                </tr>
+                <tr>
+                    <td>scheduled_departure_time</td>
+                    <td>No</td>
+                    <td>Time</td>
+                    <td>06:05</td>
+                    <td>Format: HH:MM (24-hour)</td>
+                </tr>
+                <tr>
+                    <td>is_major_stop</td>
+                    <td>No</td>
+                    <td>Boolean</td>
+                    <td>True</td>
+                    <td>True or False</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <h4>📝 Sample CSV Content:</h4>
+        <pre style="background: #f8f9fa; padding: 15px; border-radius: 5px; overflow-x: auto;">route_number,stop_name,stop_order,latitude,longitude,scheduled_arrival_time,scheduled_departure_time,is_major_stop
+PB-001,Ludhiana Bus Stand,1,30.9010,75.8573,06:00,06:05,True
+PB-001,Khanna,2,30.7049,76.2185,06:45,06:50,True
+PB-001,Rajpura,3,30.4816,76.5906,07:20,07:25,True
+PB-001,Chandigarh ISBT,4,30.7333,76.7794,08:00,08:00,True</pre>
+        
+        <a href="data:text/csv;charset=utf-8,route_number%2Cstop_name%2Cstop_order%2Clatitude%2Clongitude%2Cscheduled_arrival_time%2Cscheduled_departure_time%2Cis_major_stop%0APB-001%2CLudhiana%20Bus%20Stand%2C1%2C30.9010%2C75.8573%2C06%3A00%2C06%3A05%2CTrue%0APB-001%2CKhanna%2C2%2C30.7049%2C76.2185%2C06%3A45%2C06%3A50%2CTrue%0APB-001%2CRajpura%2C3%2C30.4816%2C76.5906%2C07%3A20%2C07%3A25%2CTrue%0APB-001%2CChandigarh%20ISBT%2C4%2C30.7333%2C76.7794%2C08%3A00%2C08%3A00%2CTrue" 
+           download="route_stops_sample.csv" class="download-sample">
+            ⬇️ Download Sample CSV
+        </a>
+    </div>
+    
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="upload-box" onclick="document.getElementById('file-input').click()">
+            <h2>📂 Click to Select CSV File</h2>
+            <p style="color: #6c757d;">Or drag and drop your file here</p>
+            <p style="font-size: 14px; color: #6c757d;">Supported format: .csv</p>
+            <input type="file" 
+                   id="file-input" 
+                   name="csv_file" 
+                   accept=".csv" 
+                   class="file-input" 
+                   required
+                   onchange="document.getElementById('file-name').textContent = this.files[0].name">
+            <p id="file-name" style="color: #417690; font-weight: bold; margin-top: 10px;"></p>
+        </div>
+        
+        <div style="text-align: center;">
+            <button type="submit" class="upload-btn">
+                🚀 Upload and Import Route Stops
+            </button>
+            <a href="{% url 'admin:core_routestop_changelist' %}" 
+               style="display: inline-block; margin-left: 15px; padding: 12px 30px; color: #666; text-decoration: none;">
+                ❌ Cancel
+            </a>
+        </div>
+    </form>
+    
+    <div style="margin-top: 30px; padding: 15px; background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 5px;">
+        <h4 style="margin-top: 0;">💡 Tips:</h4>
+        <ul>
+            <li>Routes must exist before importing stops</li>
+            <li>stop_order must be sequential (1, 2, 3, 4...)</li>
+            <li>Same route can have multiple stops in one file</li>
+            <li>Existing stops (matching route + stop_order) will be updated</li>
+            <li>Times must be in 24-hour format (HH:MM)</li>
+            <li>GPS coordinates help with accurate bus tracking</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

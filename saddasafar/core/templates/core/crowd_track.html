@@ -1,0 +1,480 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#00ff88">
+    <title>Crowd Tracking - SaddaSafar</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{% static 'core/manifest.json' %}">
+    
+    <!-- iOS Support -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SaddaSafar">
+    <link rel="apple-touch-icon" href="{% static 'core/img/icon-192.png' %}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            background: linear-gradient(135deg, #00ff88, #00ccff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #aaa;
+            font-size: 0.95em;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .status-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #666;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.active {
+            background: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .stat {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.85em;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #00ff88;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px 32px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff88, #00ccff);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4444, #ff6b6b);
+            color: #fff;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .info-section {
+            margin-top: 20px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-icon {
+            font-size: 1.5em;
+        }
+
+        .info-content {
+            flex: 1;
+        }
+
+        .info-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .info-desc {
+            font-size: 0.9em;
+            color: #888;
+        }
+
+        .activity-log {
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .log-entry {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.9em;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #666;
+            font-size: 0.85em;
+        }
+
+        .install-prompt {
+            background: linear-gradient(135deg, #00ff88, #00ccff);
+            color: #000;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .install-prompt.show {
+            display: block;
+        }
+
+        .install-btn {
+            background: #000;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.5em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    {% csrf_token %}
+    
+    <div class="container">
+        <div class="header">
+            <h1>🚌 Crowd Tracking</h1>
+            <p>Help track buses in real-time</p>
+        </div>
+
+        <!-- Install PWA Prompt -->
+        <div class="install-prompt" id="installPrompt">
+            <strong>📱 Install App</strong>
+            <p>Install SaddaSafar for offline tracking and notifications</p>
+            <button class="install-btn" id="installBtn">Install Now</button>
+        </div>
+
+        <!-- Status Card -->
+        <div class="card">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <div class="status-text" id="statusText">Not Tracking</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat">
+                    <div class="stat-label">Speed</div>
+                    <div class="stat-value" id="speedValue">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Updates</div>
+                    <div class="stat-value" id="updateCount">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Accuracy</div>
+                    <div class="stat-value" id="accuracyValue">-</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Queued</div>
+                    <div class="stat-value" id="queuedCount">0</div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="startBtn">
+                Start Tracking
+            </button>
+        </div>
+
+        <!-- Current Detection -->
+        <div class="card">
+            <h3 style="margin-bottom: 16px;">📍 Current Status</h3>
+            <div class="info-section">
+                <div class="info-item">
+                    <div class="info-icon">🚌</div>
+                    <div class="info-content">
+                        <div class="info-title">In Bus</div>
+                        <div class="info-desc" id="busStatus">Not detected</div>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon">🗺️</div>
+                    <div class="info-content">
+                        <div class="info-title">Matched Route</div>
+                        <div class="info-desc" id="routeStatus">No route matched</div>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon">⚡</div>
+                    <div class="info-content">
+                        <div class="info-title">Connection</div>
+                        <div class="info-desc" id="connectionStatus">Online</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Log -->
+        <div class="card">
+            <h3 style="margin-bottom: 16px;">📊 Activity Log</h3>
+            <div class="activity-log" id="activityLog">
+                <div class="log-entry">
+                    <div>Waiting to start tracking...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- How It Works -->
+        <div class="card">
+            <h3 style="margin-bottom: 16px;">ℹ️ How It Works</h3>
+            <div class="info-section">
+                <div class="info-item">
+                    <div class="info-icon">1️⃣</div>
+                    <div class="info-content">
+                        <div class="info-title">Allow Location</div>
+                        <div class="info-desc">Grant GPS permissions when prompted</div>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon">2️⃣</div>
+                    <div class="info-content">
+                        <div class="info-title">Board a Bus</div>
+                        <div class="info-desc">App auto-detects bus movement (15+ km/h)</div>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon">3️⃣</div>
+                    <div class="info-content">
+                        <div class="info-title">Auto Tracking</div>
+                        <div class="info-desc">Your location helps track bus in real-time</div>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-icon">4️⃣</div>
+                    <div class="info-content">
+                        <div class="info-title">Works Offline</div>
+                        <div class="info-desc">Data syncs when internet returns</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'core/js/crowd-tracker.js' %}"></script>
+    <script>
+        let updateCount = 0;
+        let deferredPrompt;
+
+        // PWA Install Prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installPrompt').classList.add('show');
+        });
+
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log('Install outcome:', outcome);
+                deferredPrompt = null;
+                document.getElementById('installPrompt').classList.remove('show');
+            }
+        });
+
+        // Start/Stop Button
+        const startBtn = document.getElementById('startBtn');
+        startBtn.addEventListener('click', () => {
+            if (crowdTracker.isTracking) {
+                crowdTracker.stopTracking();
+                startBtn.textContent = 'Start Tracking';
+                startBtn.classList.remove('btn-danger');
+                startBtn.classList.add('btn-primary');
+                document.getElementById('statusDot').classList.remove('active');
+                document.getElementById('statusText').textContent = 'Not Tracking';
+                addLog('Tracking stopped');
+            } else {
+                crowdTracker.startTracking();
+                startBtn.textContent = 'Stop Tracking';
+                startBtn.classList.remove('btn-primary');
+                startBtn.classList.add('btn-danger');
+                document.getElementById('statusDot').classList.add('active');
+                document.getElementById('statusText').textContent = 'Tracking Active';
+                addLog('Tracking started');
+            }
+        });
+
+        // Update UI when position changes
+        const originalHandlePosition = crowdTracker.handlePosition.bind(crowdTracker);
+        crowdTracker.handlePosition = function(position) {
+            originalHandlePosition(position);
+            
+            updateCount++;
+            const { latitude, longitude, accuracy, speed } = position.coords;
+            const speedKmh = speed ? (speed * 3.6).toFixed(1) : '0';
+            
+            document.getElementById('speedValue').textContent = speedKmh;
+            document.getElementById('updateCount').textContent = updateCount;
+            document.getElementById('accuracyValue').textContent = accuracy.toFixed(0) + 'm';
+            document.getElementById('queuedCount').textContent = crowdTracker.offlineQueue.length;
+            
+            if (crowdTracker.lastPosition && crowdTracker.lastPosition.detectedInBus) {
+                document.getElementById('busStatus').textContent = `Detected at ${speedKmh} km/h`;
+                document.getElementById('busStatus').style.color = '#00ff88';
+                addLog(`🚌 Bus detected: ${speedKmh} km/h`);
+            } else {
+                document.getElementById('busStatus').textContent = 'Not in bus';
+                document.getElementById('busStatus').style.color = '#888';
+            }
+            
+            if (crowdTracker.lastPosition && crowdTracker.lastPosition.matchedRoute) {
+                document.getElementById('routeStatus').textContent = 'Route matched';
+                document.getElementById('routeStatus').style.color = '#00ff88';
+            }
+        };
+
+        // Connection status
+        window.addEventListener('online', () => {
+            document.getElementById('connectionStatus').textContent = 'Online';
+            document.getElementById('connectionStatus').style.color = '#00ff88';
+            addLog('📡 Back online - syncing data...');
+        });
+
+        window.addEventListener('offline', () => {
+            document.getElementById('connectionStatus').textContent = 'Offline (will sync later)';
+            document.getElementById('connectionStatus').style.color = '#ff6b6b';
+            addLog('📴 Offline - queuing data');
+        });
+
+        // Add log entry
+        function addLog(message) {
+            const logContainer = document.getElementById('activityLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `
+                <div>${message}</div>
+                <div class="log-time">${time}</div>
+            `;
+            logContainer.insertBefore(entry, logContainer.firstChild);
+            
+            // Keep only last 20 entries
+            while (logContainer.children.length > 20) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        // Check if already installed
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            console.log('App is installed');
+        }
+    </script>
+</body>
+</html>

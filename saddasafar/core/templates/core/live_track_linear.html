@@ -1,0 +1,697 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Track - {{ bus.bus_number }} | SaddaSafar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --success: #00D68F;
+            --background: #F8F9FA;
+            --card: #FFFFFF;
+            --text-primary: #2D3436;
+            --text-secondary: #636E72;
+            --border: #DFE6E9;
+            --shadow: rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, #5A52D5 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 2px 10px var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bus-info h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .route-name {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow);
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-unit {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* Linear Route Visualization */
+        .route-container {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 2rem 1.5rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            margin-bottom: 1.5rem;
+        }
+
+        .route-header {
+            margin-bottom: 2rem;
+        }
+
+        .route-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .route-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .route-timeline {
+            position: relative;
+            padding-left: 3rem;
+        }
+
+        .route-line {
+            position: absolute;
+            left: 1.5rem;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(to bottom, var(--success) 0%, var(--success) var(--progress-percent, 0%), var(--border) var(--progress-percent, 0%), var(--border) 100%);
+            border-radius: 4px;
+            transition: background 0.5s ease;
+        }
+
+        .stop {
+            position: relative;
+            margin-bottom: 2.5rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .stop:last-child {
+            margin-bottom: 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .stop-marker {
+            position: absolute;
+            left: -2.5rem;
+            top: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--card);
+            border: 4px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 10;
+        }
+
+        .stop.completed .stop-marker {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .stop.completed .stop-marker::after {
+            content: '✓';
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .stop.current .stop-marker {
+            background: var(--primary);
+            border-color: var(--primary);
+            width: 40px;
+            height: 40px;
+            left: -2.9rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .stop.current .stop-marker::after {
+            content: '🚌';
+            font-size: 1.25rem;
+        }
+
+        .stop-content {
+            padding-left: 1rem;
+        }
+
+        .stop-name {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: var(--text-primary);
+        }
+
+        .stop.completed .stop-name {
+            color: var(--success);
+        }
+
+        .stop.current .stop-name {
+            color: var(--primary);
+            font-size: 1.125rem;
+        }
+
+        .stop-time {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .time-badge {
+            background: var(--background);
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .eta-badge {
+            background: var(--primary);
+            color: white;
+        }
+
+        .distance-badge {
+            background: var(--background);
+            color: var(--text-secondary);
+        }
+
+        .stop.completed .time-badge {
+            background: rgba(0, 214, 143, 0.1);
+            color: var(--success);
+        }
+
+        /* Progress Info */
+        .progress-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .progress-bar-container {
+            background: rgba(255, 255, 255, 0.2);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            background: white;
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .progress-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            opacity: 0.95;
+        }
+
+        /* Refresh Button */
+        .refresh-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            box-shadow: 0 4px 20px rgba(108, 99, 255, 0.4);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s;
+            z-index: 50;
+        }
+
+        .refresh-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 30px rgba(108, 99, 255, 0.6);
+        }
+
+        .refresh-btn:active {
+            transform: scale(0.95);
+        }
+
+        .refresh-btn.spinning {
+            animation: spin 1s linear;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.75rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .route-timeline {
+                padding-left: 2.5rem;
+            }
+
+            .stop-marker {
+                left: -2.25rem;
+                width: 28px;
+                height: 28px;
+            }
+
+            .stop.current .stop-marker {
+                width: 36px;
+                height: 36px;
+                left: -2.65rem;
+            }
+        }
+
+        /* Error State */
+        .error-message {
+            background: #FFE5E5;
+            border: 1px solid #FFB8B8;
+            color: #D63031;
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+        }
+
+        /* No Data State */
+        .no-data {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .no-data svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .no-data h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .no-data p {
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="bus-info">
+                <h1>🚌 {{ bus.bus_number }}</h1>
+                <div class="route-name">{{ bus.route.name }}</div>
+            </div>
+            <div class="live-indicator">
+                <span class="live-dot"></span>
+                <span id="live-status">LIVE</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Speed</div>
+                <div class="stat-value" id="speed">--</div>
+                <div class="stat-unit">km/h</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Progress</div>
+                <div class="stat-value" id="progress-percent">--</div>
+                <div class="stat-unit">%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">ETA</div>
+                <div class="stat-value" id="eta">--</div>
+                <div class="stat-unit">min</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Next Stop</div>
+                <div class="stat-value" id="stops-remaining">--</div>
+                <div class="stat-unit">stops</div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-info">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+            </div>
+            <div class="progress-details">
+                <span><span id="distance-covered">0</span> km covered</span>
+                <span><span id="distance-remaining">0</span> km remaining</span>
+            </div>
+        </div>
+
+        <!-- Linear Route Timeline -->
+        <div class="route-container">
+            <div class="route-header">
+                <div class="route-title">Route Map</div>
+                <div class="route-subtitle">{{ bus.route.start_city }} → {{ bus.route.end_city }}</div>
+            </div>
+            
+            <div class="route-timeline" id="route-timeline">
+                <div class="route-line"></div>
+                <div id="stops-container" class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>Loading route information...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Refresh Button -->
+    <button class="refresh-btn" id="refresh-btn" title="Refresh">
+        🔄
+    </button>
+
+    <script>
+        const BUS_ID = {{ bus.id }};
+        const ROUTE_ID = {{ bus.route.id }};
+        let updateInterval;
+        let routeStops = [];
+        let currentProgress = 0;
+
+        // Fetch route stops
+        async function loadRouteStops() {
+            try {
+                const response = await fetch(`/api/route/${ROUTE_ID}/stops/`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    routeStops = data.stops;
+                    renderStops();
+                    updateBusLocation(); // Get initial bus location
+                }
+            } catch (error) {
+                console.error('Error loading route stops:', error);
+                document.getElementById('stops-container').innerHTML = `
+                    <div class="error-message">
+                        ⚠️ Failed to load route information. Please refresh.
+                    </div>
+                `;
+            }
+        }
+
+        // Render route stops
+        function renderStops() {
+            const container = document.getElementById('stops-container');
+            
+            if (!routeStops || routeStops.length === 0) {
+                container.innerHTML = `
+                    <div class="no-data">
+                        <h3>No Route Data</h3>
+                        <p>This bus doesn't have any stops configured.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = routeStops.map((stop, index) => `
+                <div class="stop" data-stop-index="${index}" id="stop-${index}">
+                    <div class="stop-marker"></div>
+                    <div class="stop-content">
+                        <div class="stop-name">${stop.name}</div>
+                        <div class="stop-time">
+                            <span class="time-badge">${stop.scheduled_arrival || '--:--'}</span>
+                            <span class="distance-badge" id="distance-${index}"></span>
+                            <span class="eta-badge" id="eta-${index}" style="display: none;"></span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update bus location and progress
+        async function updateBusLocation() {
+            try {
+                console.log('🔄 Fetching bus location...');
+                const response = await fetch(`/api/bus/${BUS_ID}/location/`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const busData = data.data;
+                    console.log('📍 Location updated:', busData);
+
+                    // Update stats
+                    document.getElementById('speed').textContent = busData.current_location.speed_kmh.toFixed(0);
+                    document.getElementById('progress-percent').textContent = busData.progress.toFixed(1);
+                    document.getElementById('distance-covered').textContent = busData.distance_covered.toFixed(1);
+                    document.getElementById('distance-remaining').textContent = busData.distance_remaining.toFixed(1);
+                    
+                    // Update progress bar
+                    currentProgress = busData.progress;
+                    const progressBar = document.getElementById('progress-bar');
+                    progressBar.style.width = `${Math.min(busData.progress, 100)}%`;
+                    
+                    // Update route line gradient
+                    const routeLine = document.querySelector('.route-line');
+                    routeLine.style.setProperty('--progress-percent', `${Math.min(busData.progress, 100)}%`);
+
+                    // Update stops status
+                    updateStopsStatus(busData.current_stop, busData.progress);
+
+                    // Update ETA
+                    if (busData.next_stop) {
+                        const distance = calculateDistanceToNextStop(busData.current_location, busData.next_stop);
+                        const eta = (distance / Math.max(busData.current_location.speed_kmh, 20)) * 60;
+                        document.getElementById('eta').textContent = Math.round(eta);
+                        document.getElementById('stops-remaining').textContent = routeStops.length - busData.current_stop - 1;
+                        
+                        // Show ETA on current stop
+                        const etaBadge = document.getElementById(`eta-${busData.current_stop + 1}`);
+                        if (etaBadge) {
+                            etaBadge.textContent = `ETA ${Math.round(eta)} min`;
+                            etaBadge.style.display = 'inline-block';
+                        }
+                    } else {
+                        document.getElementById('eta').textContent = '--';
+                        document.getElementById('stops-remaining').textContent = '0';
+                    }
+
+                    // Update live status
+                    const lastUpdate = new Date(busData.current_location.timestamp);
+                    const now = new Date();
+                    const secondsAgo = Math.floor((now - lastUpdate) / 1000);
+                    
+                    if (secondsAgo < 60) {
+                        document.getElementById('live-status').textContent = 'LIVE';
+                    } else {
+                        document.getElementById('live-status').textContent = `${Math.floor(secondsAgo / 60)}m ago`;
+                    }
+                } else {
+                    console.error('API returned error:', data);
+                }
+            } catch (error) {
+                console.error('Error updating bus location:', error);
+            }
+        }
+
+        // Update stops visual status
+        function updateStopsStatus(currentStopIndex, progress) {
+            routeStops.forEach((stop, index) => {
+                const stopElement = document.getElementById(`stop-${index}`);
+                if (!stopElement) return;
+
+                // Remove all status classes
+                stopElement.classList.remove('completed', 'current');
+
+                // Set status based on current position
+                if (index < currentStopIndex) {
+                    stopElement.classList.add('completed');
+                } else if (index === currentStopIndex) {
+                    stopElement.classList.add('current');
+                }
+
+                // Scroll current stop into view (smooth)
+                if (index === currentStopIndex) {
+                    setTimeout(() => {
+                        stopElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                }
+            });
+        }
+
+        // Calculate distance between two points (Haversine)
+        function calculateDistanceToNextStop(current, next) {
+            if (!next) return 0;
+            
+            const R = 6371; // Earth's radius in km
+            const dLat = (next.latitude - current.latitude) * Math.PI / 180;
+            const dLon = (next.longitude - current.longitude) * Math.PI / 180;
+            
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                     Math.cos(current.latitude * Math.PI / 180) * Math.cos(next.latitude * Math.PI / 180) *
+                     Math.sin(dLon/2) * Math.sin(dLon/2);
+            
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // Manual refresh
+        document.getElementById('refresh-btn').addEventListener('click', function() {
+            this.classList.add('spinning');
+            updateBusLocation();
+            setTimeout(() => {
+                this.classList.remove('spinning');
+            }, 1000);
+        });
+
+        // Initialize
+        loadRouteStops();
+
+        // Auto-update every 5 seconds
+        updateInterval = setInterval(updateBusLocation, 5000);
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            clearInterval(updateInterval);
+        });
+
+        console.log('🚌 Live tracking initialized for bus:', BUS_ID);
+    </script>
+</body>
+</html>

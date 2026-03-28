@@ -1,0 +1,798 @@
+{% load static %}
+{% load i18n %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans 'Driver' %} - {{ bus.bus_number }}</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; }
+        .header {
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            color: white;
+            padding: 1rem 1.5rem;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+        }
+        .container {
+            display: flex;
+            height: calc(100vh - 60px);
+            flex-direction: row;
+        }
+        #map {
+            flex: 1;
+            height: 100%;
+            min-height: 300px;
+        }
+        .sidebar {
+            width: 350px;
+            background: white;
+            padding: 1.5rem;
+            overflow-y: auto;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+        }
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0.5rem 0;
+            transition: transform 0.2s;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn-start {
+            background: #10b981;
+            color: white;
+        }
+        .btn-stop {
+            background: #ef4444;
+            color: white;
+        }
+        .info { 
+            margin: 1rem 0; 
+            padding: 0.75rem; 
+            background: #f3f4f6; 
+            border-radius: 6px;
+            word-wrap: break-word;
+        }
+        
+        /* Route Progress Tracker */
+        .route-tracker {
+            margin: 1rem 0;
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+        .stop-item {
+            display: flex;
+            align-items: center;
+            margin: 1.5rem 0;
+            position: relative;
+        }
+        .stop-marker {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #d1d5db;
+            border: 3px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            flex-shrink: 0;
+            z-index: 2;
+        }
+        .stop-marker.completed {
+            background: #10b981;
+        }
+        .stop-marker.current {
+            background: #8b5cf6;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+            50% { transform: scale(1.2); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.5); }
+        }
+        .stop-connector {
+            position: absolute;
+            left: 9px;
+            top: 20px;
+            width: 2px;
+            height: calc(100% + 10px);
+            background: #d1d5db;
+            z-index: 1;
+        }
+        .stop-connector.completed {
+            background: #10b981;
+        }
+        .stop-item:last-child .stop-connector {
+            display: none;
+        }
+        .stop-details {
+            margin-left: 1rem;
+            flex: 1;
+        }
+        .stop-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #374151;
+        }
+        .stop-time {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+        .stop-distance {
+            font-size: 0.75rem;
+            color: #9ca3af;
+            margin-top: 0.25rem;
+        }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+            #map {
+                height: 50vh;
+                min-height: 300px;
+                order: 1;
+            }
+            .sidebar {
+                width: 100%;
+                order: 2;
+                max-height: 50vh;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            }
+            .btn {
+                padding: 0.875rem;
+                font-size: 0.95rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 0.75rem 1rem;
+            }
+            .header h1 {
+                font-size: 1rem;
+            }
+            .sidebar {
+                padding: 1rem;
+            }
+            .sidebar h3 {
+                font-size: 1rem;
+            }
+            .btn {
+                padding: 0.75rem;
+                font-size: 0.9rem;
+            }
+            .info {
+                padding: 0.5rem;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚌 Driver Mode - {{ bus.bus_number }}</h1>
+    </div>
+    
+    <div class="container">
+        <div id="map"></div>
+        <div class="sidebar">
+            <h3>📍 GPS Tracking</h3>
+            <button id="startBtn" class="btn btn-start">▶ Start Tracking</button>
+            <button id="stopBtn" class="btn btn-stop" style="display:none;">⏹ Stop Tracking</button>
+            <div id="status" class="info">Ready</div>
+            
+            <h3 style="margin-top: 1rem;">🌐 Connection</h3>
+            <div class="info">
+                <div id="connectionStatus" style="font-weight: bold; color: #10b981;">🟢 Online</div>
+                <div id="queueInfo" style="display: none; margin-top: 0.5rem; padding: 0.5rem; background: #fef3c7; border-radius: 4px; font-size: 0.85rem;"></div>
+            </div>
+            
+            <h3 style="margin-top: 1rem;">🚌 Bus Info</h3>
+            <div class="info">
+                <div><strong>Number:</strong> {{ bus.bus_number }}</div>
+                <div><strong>Driver:</strong> {{ bus.driver_name }}</div>
+                <div><strong>Type:</strong> {{ bus.bus_type }}</div>
+            </div>
+            
+            {% if bus.route %}
+            <h3 style="margin-top: 1rem;">🛣️ Route Progress</h3>
+            <div class="route-tracker" id="routeTracker">
+                <!-- Route stops will be dynamically populated -->
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Data from server
+        const BUS_ID = {{ bus.id }};
+        const BUS_NUMBER = "{{ bus.bus_number }}";
+        const IS_DEMO = {{ bus.is_demo|lower }};
+        const CURRENT_LOC = {{ current_location|safe }};
+        const HAS_ROUTE = {{ bus.route|yesno:"true,false" }};
+        {% if bus.route %}
+        const ROUTE_ID = {{ bus.route.id }};
+        {% endif %}
+        
+        console.log('Bus ID:', BUS_ID);
+        
+        // Route stops data
+        let routeStops = [];
+        let currentStopIndex = -1;
+        console.log('Current Location:', CURRENT_LOC);
+        
+        // Initialize map
+        let map, busMarker, watchId;
+        let isOnline = navigator.onLine;
+        let offlineQueue = [];
+        let offlinePolyline = null; // For showing offline route
+        let lastGPSUpdate = 0; // Timestamp of last GPS save
+        const GPS_INTERVAL = 30000; // 30 seconds between GPS saves when offline
+        const STORAGE_KEY = 'driver_offline_queue_' + BUS_ID;
+        
+        // Load offline queue from localStorage on startup
+        function loadOfflineQueue() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    offlineQueue = JSON.parse(stored);
+                    console.log(`📦 Loaded ${offlineQueue.length} offline locations from storage`);
+                    updateQueueDisplay();
+                }
+            } catch (e) {
+                console.error('Error loading offline queue:', e);
+            }
+        }
+        
+        // Save offline queue to localStorage
+        function saveOfflineQueue() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(offlineQueue));
+                updateQueueDisplay();
+            } catch (e) {
+                console.error('Error saving offline queue:', e);
+            }
+        }
+        
+        // Update queue display in UI
+        function updateQueueDisplay() {
+            const queueInfo = document.getElementById('queueInfo');
+            if (offlineQueue.length > 0) {
+                queueInfo.style.display = 'block';
+                queueInfo.innerHTML = `
+                    <div>📦 Offline Queue: ${offlineQueue.length} locations</div>
+                    <button onclick="syncOfflineQueue()" style="margin-top: 0.5rem; padding: 0.5rem; background: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer; width: 100%;">
+                        🔄 Sync Now
+                    </button>
+                `;
+            } else {
+                queueInfo.style.display = 'none';
+            }
+        }
+        
+        // Send location to server (with offline support and throttling)
+        async function sendLocation(locationData) {
+            console.log('🚀 Attempting to send location:', locationData);
+            console.log('📡 Online status:', isOnline);
+            
+            if (!isOnline) {
+                // Check if enough time has passed since last GPS save (30 seconds)
+                const now = Date.now();
+                if (now - lastGPSUpdate < GPS_INTERVAL) {
+                    console.log('⏱️ Throttling: Skipping GPS save (wait 30s between saves when offline)');
+                    return;
+                }
+                
+                // Check if coordinate is same as last one (deduplication)
+                const lastLocation = offlineQueue[offlineQueue.length - 1];
+                if (lastLocation && 
+                    lastLocation.latitude === locationData.latitude && 
+                    lastLocation.longitude === locationData.longitude) {
+                    console.log('🔄 Skipping duplicate coordinate (same as last saved location)');
+                    lastGPSUpdate = now; // Update timestamp even if skipped
+                    return;
+                }
+                
+                // Save to offline queue (every 30 seconds, non-duplicate)
+                lastGPSUpdate = now;
+                offlineQueue.push(locationData);
+                saveOfflineQueue();
+                console.log('📦 Saved to offline queue (total:', offlineQueue.length, ')');
+                return;
+            }
+            
+            try {
+                const apiUrl = 'http://172.17.5.203:8000/api/update-location/';
+                console.log('📍 Sending to:', apiUrl);
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(locationData)
+                });
+                
+                console.log('📥 Response status:', response.status);
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('✅ Location sent successfully:', result);
+                } else {
+                    const errorText = await response.text();
+                    console.error('❌ Server error:', response.status, errorText);
+                    throw new Error('Server error: ' + response.status);
+                }
+            } catch (error) {
+                console.error('❌ Failed to send location:', error);
+                console.error('Error details:', error.message);
+                
+                // Check throttling before saving to queue
+                const now = Date.now();
+                if (now - lastGPSUpdate >= GPS_INTERVAL) {
+                    // Check for duplicate before adding
+                    const lastLocation = offlineQueue[offlineQueue.length - 1];
+                    if (!lastLocation || 
+                        lastLocation.latitude !== locationData.latitude || 
+                        lastLocation.longitude !== locationData.longitude) {
+                        lastGPSUpdate = now;
+                        offlineQueue.push(locationData);
+                        saveOfflineQueue();
+                    } else {
+                        console.log('🔄 Skipping duplicate coordinate in error handler');
+                        lastGPSUpdate = now;
+                    }
+                }
+                
+            }
+        }
+        
+        // Draw offline route polyline on map
+        function drawOfflinePolyline() {
+            console.log('🗺️ drawOfflinePolyline called with queue length:', offlineQueue.length);
+            
+            if (offlineQueue.length < 2) {
+                console.log('⏭️ Skipping polyline - need at least 2 points (have:', offlineQueue.length, ')');
+                return;
+            }
+            
+            if (!map) {
+                console.log('⚠️ Map not initialized, cannot draw polyline');
+                return;
+            }
+            
+            // Extract coordinates from offline queue
+            const coordinates = offlineQueue.map(loc => [loc.latitude, loc.longitude]);
+            console.log('📍 Coordinates for polyline:', coordinates);
+            
+            // Remove existing offline polyline if any
+            if (offlinePolyline) {
+                console.log('🗑️ Removing existing offline polyline');
+                map.removeLayer(offlinePolyline);
+            }
+            
+            // Draw bright purple solid polyline showing offline route
+            offlinePolyline = L.polyline(coordinates, {
+                color: '#ff00ff',
+                weight: 6,
+                opacity: 0.9,
+                className: 'offline-route-polyline'
+            }).addTo(map);
+            
+            console.log(`✅ Drew offline route polyline: ${coordinates.length} points`);
+            
+            // Fit map to show the polyline
+            map.fitBounds(offlinePolyline.getBounds());
+            
+            // Auto-remove polyline after 30 seconds
+            setTimeout(() => {
+                if (offlinePolyline) {
+                    map.removeLayer(offlinePolyline);
+                    offlinePolyline = null;
+                    console.log('🗺️ Removed offline route polyline');
+                }
+            }, 30000);
+        }
+        
+        // Sync offline queue when online
+        async function syncOfflineQueue() {
+            if (offlineQueue.length === 0) {
+                console.log('ℹ️ Queue is empty, nothing to sync');
+                return;
+            }
+            
+            if (!isOnline) {
+                console.log('⚠️ Cannot sync - offline');
+                alert('Cannot sync - no internet connection');
+                return;
+            }
+            
+            console.log(`📡 Syncing ${offlineQueue.length} offline locations...`);
+            
+            // Draw offline route polyline BEFORE syncing
+            drawOfflinePolyline();
+            
+            const queueCopy = [...offlineQueue];
+            let successCount = 0;
+            
+            // Get CSRF token
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+            
+            for (const locationData of queueCopy) {
+                try {
+                    console.log('Sending:', locationData);
+                    const response = await fetch('http://172.17.5.203:8000/api/update-location/', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken
+                        },
+                        body: JSON.stringify(locationData)
+                    });
+                    
+                    const result = await response.json();
+                    console.log('Response:', result);
+                    
+                    if (response.ok) {
+                        // Remove from queue after successful upload
+                        const index = offlineQueue.indexOf(locationData);
+                        if (index > -1) {
+                            offlineQueue.splice(index, 1);
+                            successCount++;
+                        }
+                    } else {
+                        console.error('Server returned error:', response.status, result);
+                    }
+                } catch (error) {
+                    console.error('Error syncing location:', error);
+                    // Don't break - try to sync remaining items
+                }
+            }
+            
+            // Save updated queue
+            saveOfflineQueue();
+            
+            if (offlineQueue.length === 0) {
+                localStorage.removeItem(STORAGE_KEY);
+                console.log(`✅ All ${successCount} offline locations synced successfully`);
+                alert(`✅ Successfully synced ${successCount} locations!`);
+            } else {
+                console.log(`⚠️ Synced ${successCount}/${queueCopy.length} locations, ${offlineQueue.length} remaining`);
+                alert(`⚠️ Synced ${successCount} locations, ${offlineQueue.length} failed`);
+            }
+        }
+        
+        // Monitor online/offline status
+        window.addEventListener('online', () => {
+            isOnline = true;
+            document.getElementById('connectionStatus').textContent = '🟢 Online';
+            document.getElementById('connectionStatus').style.color = '#10b981';
+            console.log('🟢 Back online - syncing offline data...');
+            syncOfflineQueue();
+        });
+        
+        window.addEventListener('offline', () => {
+            isOnline = false;
+            document.getElementById('connectionStatus').textContent = '🔴 Offline';
+            document.getElementById('connectionStatus').style.color = '#ef4444';
+            console.log('🔴 Gone offline - locations will be queued');
+        });
+        
+        // Periodic sync check - try to sync every 10 seconds if there's queued data
+        setInterval(() => {
+            if (isOnline && offlineQueue.length > 0) {
+                console.log('⏰ Periodic sync check - attempting to sync queue...');
+                syncOfflineQueue();
+            }
+        }, 10000);
+        
+        function initMap() {
+            console.log('Initializing map...');
+            
+            const lat = CURRENT_LOC ? CURRENT_LOC.latitude : 30.210833;
+            const lng = CURRENT_LOC ? CURRENT_LOC.longitude : 74.945556;
+            
+            console.log('Map center:', lat, lng);
+            
+            map = L.map('map').setView([lat, lng], 15);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+            
+            console.log('Map created, adding marker...');
+            
+            // Add bus marker
+            if (CURRENT_LOC) {
+                const icon = L.divIcon({
+                    html: '<div style="background:#10b981;width:30px;height:30px;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                });
+                
+                busMarker = L.marker([lat, lng], { icon }).addTo(map);
+                busMarker.bindPopup(`<b>Bus ${BUS_NUMBER}</b><br>🟢 Location`);
+            }
+            
+            // Force map to recalculate size
+            setTimeout(() => {
+                map.invalidateSize();
+                console.log('Map size invalidated');
+            }, 100);
+            
+            console.log('Map initialization complete');
+        }
+        
+        // Start tracking
+        document.getElementById('startBtn').addEventListener('click', async function() {
+            console.log('Start tracking clicked');
+            this.style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'block';
+            document.getElementById('status').textContent = '✅ Tracking active';
+            
+            // Load offline queue on start
+            loadOfflineQueue();
+            
+            // Try to sync any existing offline data
+            syncOfflineQueue();
+            
+            // Mark driver as active
+            try {
+                await fetch(`http://172.17.5.203:8000/api/driver/${BUS_ID}/start/`, { method: 'POST' });
+            } catch (e) {
+                console.log('Could not notify server (offline)');
+            }
+            
+            // Start GPS watch - updates every 30 seconds
+            if (navigator.geolocation) {
+                console.log('🌍 Starting GPS tracking...');
+                console.log('📱 Browser supports geolocation');
+                
+                watchId = navigator.geolocation.watchPosition(
+                    position => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        const speed = position.coords.speed || 0;
+                        const accuracy = position.coords.accuracy || 0;
+                        
+                        console.log('📍 GPS UPDATE:', {
+                            lat: lat,
+                            lng: lng,
+                            speed: speed,
+                            accuracy: accuracy,
+                            timestamp: new Date().toLocaleString()
+                        });
+                        
+                        // Update marker
+                        if (busMarker) {
+                            busMarker.setLatLng([lat, lng]);
+                        } else {
+                            const icon = L.divIcon({
+                                html: '<div style="background:#10b981;width:30px;height:30px;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>',
+                                iconSize: [30, 30],
+                                iconAnchor: [15, 15]
+                            });
+                            busMarker = L.marker([lat, lng], { icon }).addTo(map);
+                        }
+                        
+                        map.setView([lat, lng], 15);
+                        
+                        // Update route progress tracker
+                        if (HAS_ROUTE) {
+                            updateRouteProgress(lat, lng);
+                        }
+                        
+                        // Send to server (with offline support)
+                        const locationData = {
+                            bus_number: BUS_NUMBER,
+                            latitude: lat,
+                            longitude: lng,
+                            speed: speed,
+                            accuracy: accuracy,
+                            timestamp: new Date().toISOString()
+                        };
+                        
+                        console.log('📤 Preparing to send location data...');
+                        sendLocation(locationData);
+                    },
+                    error => {
+                        console.error('❌ GPS ERROR:', error);
+                        console.error('Error code:', error.code);
+                        console.error('Error message:', error.message);
+                        alert('GPS Error: ' + error.message + '\nCode: ' + error.code + '\n\nPlease enable location permissions!');
+                    },
+                    { 
+                        enableHighAccuracy: true, 
+                        timeout: 30000, 
+                        maximumAge: 0 
+                    }
+                );
+                
+                console.log('✅ GPS watch started, watch ID:', watchId);
+            } else {
+                console.error('❌ Browser does not support geolocation!');
+                alert('Your browser does not support GPS tracking!');
+            }
+        });
+        
+        // Stop tracking
+        document.getElementById('stopBtn').addEventListener('click', async function() {
+            console.log('Stop tracking clicked');
+            this.style.display = 'none';
+            document.getElementById('startBtn').style.display = 'block';
+            document.getElementById('status').textContent = 'Ready';
+            
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            
+            await fetch(`http://172.17.5.203:8000/api/driver/${BUS_ID}/stop/`, { method: 'POST' });
+        });
+        
+        // Load route stops and display progress
+        async function loadRouteStops() {
+            if (!HAS_ROUTE) return;
+            
+            try {
+                const response = await fetch(`/api/route/${ROUTE_ID}/stops/`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    routeStops = data.stops;
+                    updateRouteProgress();
+                }
+            } catch (error) {
+                console.error('Error loading route stops:', error);
+            }
+        }
+        
+        // Calculate distance between two coordinates (Haversine formula)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                     Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+        
+        // Find nearest stop to current location
+        function findNearestStop(lat, lng) {
+            if (routeStops.length === 0) return -1;
+            
+            let minDistance = Infinity;
+            let nearestIndex = 0;
+            
+            routeStops.forEach((stop, index) => {
+                const distance = calculateDistance(lat, lng, stop.latitude, stop.longitude);
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearestIndex = index;
+                }
+            });
+            
+            return nearestIndex;
+        }
+        
+        // Update route progress tracker UI
+        function updateRouteProgress(currentLat = null, currentLng = null) {
+            const tracker = document.getElementById('routeTracker');
+            if (!tracker || routeStops.length === 0) return;
+            
+            // Find current stop if location provided
+            if (currentLat && currentLng) {
+                currentStopIndex = findNearestStop(currentLat, currentLng);
+            }
+            
+            // Build HTML for route stops
+            let html = '';
+            routeStops.forEach((stop, index) => {
+                const isCompleted = index < currentStopIndex;
+                const isCurrent = index === currentStopIndex;
+                
+                let distance = '';
+                if (currentLat && currentLng) {
+                    const dist = calculateDistance(currentLat, currentLng, stop.latitude, stop.longitude);
+                    distance = `<div class="stop-distance">${dist.toFixed(2)} km away</div>`;
+                }
+                
+                html += `
+                    <div class="stop-item">
+                        <div class="stop-connector ${isCompleted ? 'completed' : ''}"></div>
+                        <div class="stop-marker ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''}"></div>
+                        <div class="stop-details">
+                            <div class="stop-name">${stop.name}</div>
+                            <div class="stop-time">Scheduled: ${stop.scheduled_arrival}</div>
+                            ${distance}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            tracker.innerHTML = html;
+        }
+        
+        // Initialize when ready
+        window.addEventListener('load', () => {
+            setTimeout(initMap, 100);
+            
+            // Set initial connection status
+            if (navigator.onLine) {
+                isOnline = true;
+                document.getElementById('connectionStatus').textContent = '🟢 Online';
+                document.getElementById('connectionStatus').style.color = '#10b981';
+            } else {
+                isOnline = false;
+                document.getElementById('connectionStatus').textContent = '🔴 Offline';
+                document.getElementById('connectionStatus').style.color = '#ef4444';
+            }
+            
+            // Load any existing offline queue
+            loadOfflineQueue();
+            
+            // Immediately sync if online and queue exists
+            if (isOnline && offlineQueue.length > 0) {
+                console.log('📡 Found offline queue on load - syncing now...');
+                setTimeout(() => syncOfflineQueue(), 1000);
+            }
+            
+            // Load route stops if bus has a route
+            if (HAS_ROUTE) {
+                loadRouteStops();
+            }
+        });
+
+        // Beacon API - Send queued data when page closes (fallback for browsers without Background Sync)
+        window.addEventListener('beforeunload', () => {
+            if (offlineQueue.length > 0) {
+                console.log('📤 Page closing with queued data - attempting Beacon send...');
+                
+                // Try sendBeacon first (most reliable for page unload)
+                if (navigator.sendBeacon) {
+                    // Send each location via Beacon
+                    offlineQueue.forEach(locationData => {
+                        const beaconData = new Blob(
+                            [JSON.stringify(locationData)],
+                            { type: 'application/json' }
+                        );
+                        
+                        const sent = navigator.sendBeacon('/api/update-location/', beaconData);
+                        if (sent) {
+                            console.log('✅ Location sent via Beacon API');
+                        }
+                    });
+                } else {
+                    console.warn('⚠️ Beacon API not supported - data will sync on next page load');
+                }
+            }
+        });
+
+        // Visibility change - sync when tab becomes visible again
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && isOnline && offlineQueue.length > 0) {
+                console.log('👁️ Tab visible again - syncing queue...');
+                syncOfflineQueue();
+            }
+        });
+    </script>
+</body>
+</html>

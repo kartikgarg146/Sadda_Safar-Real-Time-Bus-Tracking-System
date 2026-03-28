@@ -1,0 +1,366 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Mode - {{ bus.bus_number }}</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+        
+        .driver-header {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 50%, #6d28d9 100%);
+            color: white;
+            padding: 1.25rem 2rem;
+            box-shadow: 0 4px 20px rgba(124, 58, 237, 0.25);
+            z-index: 1000;
+        }
+        
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .bus-icon {
+            font-size: 2rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+        
+        .header-text h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.025em;
+        }
+        
+        .header-text p {
+            font-size: 0.875rem;
+            opacity: 0.9;
+            margin: 0.25rem 0 0;
+        }
+        
+        .driver-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 0.625rem 1.25rem;
+            border-radius: 50px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            height: calc(100vh - 82px);
+        }
+        
+        .map-container {
+            position: relative;
+            background: #e5e7eb;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .side-panel {
+            background: white;
+            overflow-y: auto;
+            box-shadow: -4px 0 24px rgba(0,0,0,0.06);
+        }
+        
+        .panel-section {
+            padding: 1.75rem 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        .panel-section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.075em;
+            color: #64748b;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .tracking-card {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border: 2px solid #22c55e;
+            padding: 1.75rem;
+            border-radius: 16px;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 4px 16px rgba(34, 197, 94, 0.12);
+        }
+        
+        .tracking-instruction {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: #166534;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.625rem;
+        }
+        
+        .control-btn {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            border: none;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.625rem;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16,185,129,0.25);
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(16,185,129,0.35);
+        }
+        
+        .start-btn:active {
+            transform: translateY(0);
+        }
+        
+        .stop-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(239,68,68,0.25);
+        }
+        
+        .stop-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(239,68,68,0.35);
+        }
+        
+        .stop-btn:active {
+            transform: translateY(0);
+        }
+        
+        .status-message {
+            text-align: center;
+            padding: 1rem;
+            margin-top: 1.25rem;
+            background: white;
+            border-radius: 10px;
+            font-size: 0.875rem;
+            color: #6b7280;
+            min-height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .status-message.tracking-active {
+            background: #d1fae5;
+            color: #065f46;
+            font-weight: 600;
+        }
+        
+        .update-info {
+            text-align: center;
+            padding: 0.875rem;
+            background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+            color: #5b21b6;
+            font-size: 0.8125rem;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .label {
+            font-size: 0.875rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        
+        .value {
+            font-size: 0.875rem;
+            color: #0f172a;
+            font-weight: 600;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr 360px;
+            }
+        }
+        
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+            }
+            
+            .side-panel {
+                max-height: 45vh;
+                border-top: 2px solid #e5e7eb;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .driver-header {
+                padding: 1rem;
+            }
+            
+            .header-content {
+                gap: 0.75rem;
+            }
+            
+            .header-text h1 {
+                font-size: 1.25rem;
+            }
+            
+            .panel-section {
+                padding: 1.25rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="driver-header">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="bus-icon">🚌</div>
+                <div class="header-text">
+                    <h1>Driver Mode</h1>
+                    <p>Bus {{ bus.bus_number }}{% if route %} • {{ route.name }}{% endif %}</p>
+                </div>
+            </div>
+            <div class="driver-badge">
+                <span>👨‍✈️</span>
+                <span>{{ bus.driver_name }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+        
+        <div class="side-panel">
+            <div class="panel-section">
+                <h3 class="section-title"><span>📍</span> Location Tracking</h3>
+                <div class="tracking-card">
+                    <p class="tracking-instruction">
+                        <span>📡</span>
+                        <span>Share your live location with passengers</span>
+                    </p>
+                    <button id="startTracking" class="control-btn start-btn">
+                        <span>▶</span> <span>Start Tracking</span>
+                    </button>
+                    <button id="stopTracking" class="control-btn stop-btn" style="display: none;">
+                        <span>⏹</span> <span>Stop Tracking</span>
+                    </button>
+                    <div id="demoStatus" class="status-message">Ready to track</div>
+                </div>
+                <div class="update-info">
+                    ⚡ GPS updates every 30 seconds
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3 class="section-title"><span>🚌</span> Bus Information</h3>
+                <div class="info-item">
+                    <span class="label">Bus Number</span>
+                    <span class="value">{{ bus.bus_number }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Type</span>
+                    <span class="value">{{ bus.bus_type }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Driver</span>
+                    <span class="value">{{ bus.driver_name }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Phone</span>
+                    <span class="value">{{ bus.driver_phone }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Capacity</span>
+                    <span class="value">{{ bus.capacity }} seats</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <script>
+        const BUS_DATA = {
+            id: {{ bus.id }},
+            bus_number: "{{ bus.bus_number }}",
+            driver_name: "{{ bus.driver_name }}",
+            is_demo: {{ bus.is_demo|lower }},
+            route_stops: {{ route_stops|safe }},
+            gps_path: {{ gps_path|safe }},
+            current_location: {{ current_location|safe }}
+        };
+    </script>
+    
+    <script src="{% static 'core/js/track.js' %}"></script>
+</body>
+</html>

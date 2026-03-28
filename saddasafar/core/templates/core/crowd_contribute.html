@@ -1,0 +1,642 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contribute Location - SaddaSafar</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{% static 'core/manifest.json' %}">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            z-index: 1000;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .header p {
+            font-size: 0.8rem;
+            opacity: 0.95;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            height: calc(100vh - 70px);
+            gap: 0;
+        }
+
+        .sidebar {
+            background: white;
+            overflow-y: auto;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .map-container {
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .section {
+            padding: 1.25rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .status-badge.inactive {
+            background: #f5f5f5;
+            color: #999;
+        }
+
+        .status-badge.active {
+            background: #e8f5e9;
+            color: #4CAF50;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-badge.active .status-dot {
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .info-grid {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .info-item {
+            background: #f9f9f9;
+            padding: 0.875rem;
+            border-radius: 8px;
+            border-left: 3px solid #e0e0e0;
+        }
+
+        .info-item.highlight {
+            border-left-color: #4CAF50;
+            background: #f1f8f4;
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            color: #999;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .info-unit {
+            font-size: 0.75rem;
+            color: #666;
+            font-weight: 400;
+            margin-left: 0.25rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.875rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .bus-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .bus-select:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+
+        .bus-select:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .btn-start {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #45a049;
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-stop {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-stop:hover {
+            background: #da190b;
+        }
+
+        .sync-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            background: #f9f9f9;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+        }
+
+        .sync-status.online {
+            background: #e8f5e9;
+            color: #4CAF50;
+        }
+
+        .sync-status.offline {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .sync-badge {
+            background: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .log-container {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 0.8rem;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #999;
+            font-size: 0.7rem;
+            margin-top: 0.25rem;
+        }
+
+        .in-bus-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1rem;
+            background: #f5f5f5;
+            border-radius: 8px;
+            margin-top: 0.75rem;
+        }
+
+        .in-bus-indicator.yes {
+            background: #e8f5e9;
+            border: 2px solid #4CAF50;
+        }
+
+        .in-bus-indicator .icon {
+            font-size: 1.5rem;
+        }
+
+        .in-bus-indicator .text {
+            flex: 1;
+        }
+
+        .in-bus-indicator .label {
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        .in-bus-indicator .value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .in-bus-indicator.yes .value {
+            color: #4CAF50;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+            }
+
+            .sidebar {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+                max-height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    {% csrf_token %}
+    
+    <div class="header">
+        <h1>🚌 Contribute Bus Location</h1>
+        <p>Help passengers track buses in real-time</p>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <!-- Bus Selection Section -->
+            <div class="section">
+                <div class="section-title">🚌 Select Bus</div>
+                {% if selected_bus %}
+                <div style="padding: 0.75rem; background: #e8f5e9; border: 2px solid #4CAF50; border-radius: 8px; margin-bottom: 0.5rem;">
+                    <div style="font-weight: 600; color: #2e7d32; font-size: 1rem;">
+                        {{ selected_bus.bus_number }}
+                    </div>
+                    <div style="font-size: 0.85rem; color: #558b2f;">
+                        {{ selected_bus.route.name }}
+                    </div>
+                </div>
+                <div style="font-size: 0.85rem; color: #666;">
+                    ✓ Ready to track this bus
+                </div>
+                {% else %}
+                <select id="busSelect" class="bus-select">
+                    <option value="">Choose a bus...</option>
+                    {% for bus in buses %}
+                    <option value="{{ bus.id }}">
+                        {{ bus.bus_number }} - {{ bus.route.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+            </div>
+            
+            <!-- Status Section -->
+            <div class="section">
+                <div class="status-badge inactive" id="statusBadge">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Not Tracking</span>
+                </div>
+
+                <button class="btn btn-start" id="trackBtn" {% if not selected_bus %}disabled{% endif %}>
+                    Start Contributing
+                </button>
+            </div>
+
+            <!-- Location Data Section -->
+            <div class="section">
+                <div class="section-title">📍 Location Data</div>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Latitude</div>
+                        <div class="info-value" id="latValue">-</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Longitude</div>
+                        <div class="info-value" id="lngValue">-</div>
+                    </div>
+                    <div class="info-item highlight">
+                        <div class="info-label">Speed</div>
+                        <div class="info-value">
+                            <span id="speedValue">0</span>
+                            <span class="info-unit">km/h</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Direction</div>
+                        <div class="info-value">
+                            <span id="dirValue">-</span>
+                            <span class="info-unit">°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="in-bus-indicator" id="inBusIndicator">
+                    <div class="icon">🚌</div>
+                    <div class="text">
+                        <div class="label">In Bus?</div>
+                        <div class="value" id="inBusValue">Not Detected</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sync Status Section -->
+            <div class="section">
+                <div class="section-title">🔄 Data Sync</div>
+                <div class="sync-status online" id="syncStatus">
+                    <span>🌐 Connection: <strong id="connText">Online</strong></span>
+                </div>
+                <div class="sync-status" id="queueStatus" style="margin-top: 0.5rem;">
+                    <span>💾 Offline Queue</span>
+                    <span class="sync-badge" id="queueCount">0</span>
+                </div>
+                <div class="sync-status" id="uploadStatus" style="margin-top: 0.5rem;">
+                    <span>📤 Uploaded</span>
+                    <span class="sync-badge" id="uploadCount">0</span>
+                </div>
+            </div>
+
+            <!-- Activity Log Section -->
+            <div class="section">
+                <div class="section-title">📋 Activity Log</div>
+                <div class="log-container" id="activityLog">
+                    <div class="log-entry">
+                        <div>System ready</div>
+                        <div class="log-time">Waiting to start</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{% static 'core/js/crowd-tracker.js' %}"></script>
+    
+    <script>
+        // Get selected bus ID
+        {% if selected_bus %}
+        const selectedBusId = {{ selected_bus.id }};
+        {% else %}
+        let selectedBusId = null;
+        {% endif %}
+        
+        // Handle bus selection change
+        const busSelect = document.getElementById('busSelect');
+        if (busSelect && !busSelect.disabled) {
+            busSelect.addEventListener('change', function() {
+                if (this.value) {
+                    // Redirect to URL with bus_id
+                    window.location.href = `/crowd-track/${this.value}/`;
+                }
+            });
+        }
+        
+        // Map initialization
+        let map, userMarker, routePath;
+        let uploadedCount = 0;
+        let crowdTracker = null;  // Will be initialized with bus_id
+
+        function initMap() {
+            map = L.map('map').setView([30.9010, 75.8573], 13); // Ludhiana center
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Custom user marker
+            const userIcon = L.divIcon({
+                className: 'user-location-marker',
+                html: '<div style="background: #4CAF50; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+
+            userMarker = L.marker([30.9010, 75.8573], { icon: userIcon }).addTo(map);
+            
+            // Initialize path
+            routePath = L.polyline([], {
+                color: '#4CAF50',
+                weight: 4,
+                opacity: 0.7
+            }).addTo(map);
+        }
+
+        // UI Controllers
+        const trackBtn = document.getElementById('trackBtn');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+
+        trackBtn.addEventListener('click', () => {
+            if (!crowdTracker) {
+                addLog('⚠️ Please select a bus first');
+                return;
+            }
+            
+            if (crowdTracker.isTracking) {
+                stopTracking();
+            } else {
+                startTracking();
+            }
+        });
+
+        function startTracking() {
+            crowdTracker.startTracking();
+            
+            trackBtn.textContent = 'Stop Contributing';
+            trackBtn.classList.remove('btn-start');
+            trackBtn.classList.add('btn-stop');
+            
+            statusBadge.classList.remove('inactive');
+            statusBadge.classList.add('active');
+            statusText.textContent = 'Tracking Active';
+            
+            addLog('✅ Started contributing location data');
+        }
+
+        function stopTracking() {
+            crowdTracker.stopTracking();
+            
+            trackBtn.textContent = 'Start Contributing';
+            trackBtn.classList.remove('btn-stop');
+            trackBtn.classList.add('btn-start');
+            
+            statusBadge.classList.remove('active');
+            statusBadge.classList.add('inactive');
+            statusText.textContent = 'Not Tracking';
+            
+            addLog('⏹️ Stopped contributing');
+        }
+
+        // Override handlePosition to update UI and map
+        const originalHandlePosition = crowdTracker.handlePosition.bind(crowdTracker);
+        crowdTracker.handlePosition = function(position) {
+            originalHandlePosition(position);
+            
+            const { latitude, longitude, accuracy, speed, heading } = position.coords;
+            const speedKmh = speed ? (speed * 3.6).toFixed(1) : '0.0';
+            const direction = heading || crowdTracker.calculateBearing();
+            
+            // Update UI values
+            document.getElementById('latValue').textContent = latitude.toFixed(6);
+            document.getElementById('lngValue').textContent = longitude.toFixed(6);
+            document.getElementById('speedValue').textContent = speedKmh;
+            document.getElementById('dirValue').textContent = direction ? direction.toFixed(0) : '-';
+            
+            // Update map
+            if (userMarker && map) {
+                userMarker.setLatLng([latitude, longitude]);
+                map.panTo([latitude, longitude]);
+                
+                // Add to route path
+                const latlngs = routePath.getLatLngs();
+                latlngs.push([latitude, longitude]);
+                routePath.setLatLngs(latlngs);
+            }
+            
+            // Check if in bus (speed > 10 km/h)
+            const inBus = parseFloat(speedKmh) > 10;
+            const inBusIndicator = document.getElementById('inBusIndicator');
+            const inBusValue = document.getElementById('inBusValue');
+            
+            if (inBus) {
+                inBusIndicator.classList.add('yes');
+                inBusValue.textContent = `Yes - ${speedKmh} km/h`;
+            } else {
+                inBusIndicator.classList.remove('yes');
+                inBusValue.textContent = 'Not Detected';
+            }
+            
+            // Update queue count
+            document.getElementById('queueCount').textContent = crowdTracker.offlineQueue.length;
+        };
+
+        // Override sendLocationData to track uploads
+        const originalSend = crowdTracker.sendLocationData.bind(crowdTracker);
+        crowdTracker.sendLocationData = async function(locationData) {
+            await originalSend(locationData);
+            
+            // If successfully sent (not in queue), increment upload count
+            if (crowdTracker.offlineQueue.length === 0 || 
+                !crowdTracker.offlineQueue.some(q => q.timestamp === locationData.timestamp)) {
+                uploadedCount++;
+                document.getElementById('uploadCount').textContent = uploadedCount;
+                addLog(`📤 Data uploaded (${uploadedCount} total)`);
+            }
+        };
+
+        // Connection status
+        window.addEventListener('online', () => {
+            const syncStatus = document.getElementById('syncStatus');
+            syncStatus.classList.add('online');
+            syncStatus.classList.remove('offline');
+            document.getElementById('connText').textContent = 'Online';
+            addLog('📡 Back online - syncing queued data');
+        });
+
+        window.addEventListener('offline', () => {
+            const syncStatus = document.getElementById('syncStatus');
+            syncStatus.classList.remove('online');
+            syncStatus.classList.add('offline');
+            document.getElementById('connText').textContent = 'Offline';
+            addLog('📴 Offline - saving data locally');
+        });
+
+        // Add log entry
+        function addLog(message) {
+            const logContainer = document.getElementById('activityLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `
+                <div>${message}</div>
+                <div class="log-time">${time}</div>
+            `;
+            logContainer.insertBefore(entry, logContainer.firstChild);
+            
+            while (logContainer.children.length > 15) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            initMap();
+            
+            // Create crowdTracker instance with bus_id
+            if (selectedBusId) {
+                crowdTracker = new CrowdTracker(selectedBusId);
+                await crowdTracker.init();
+                addLog('💡 Ready - Press Start to contribute');
+            } else {
+                addLog('⚠️ Please select a bus first');
+            }
+        });
+    </script>
+</body>
+</html>

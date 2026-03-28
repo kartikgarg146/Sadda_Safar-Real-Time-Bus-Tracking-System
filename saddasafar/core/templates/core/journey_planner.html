@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaddaSafar - Punjab Bus Journey Planner</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 60px 20px 40px;
+            color: white;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            opacity: 0.95;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .search-container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .search-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .search-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+            z-index: 1;
+        }
+
+        .search-input, .search-select {
+            width: 100%;
+            padding: 18px 20px 18px 60px;
+            font-size: 1.1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            outline: none;
+            background: white;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667eea' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 60px center;
+            background-size: 20px;
+            padding-right: 90px;
+        }
+
+        .voice-btn {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+            z-index: 2;
+        }
+
+        .voice-btn:hover {
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .voice-btn:active, .voice-btn.listening {
+            animation: pulse-voice 1.5s infinite;
+        }
+
+        @keyframes pulse-voice {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(102, 126, 234, 0);
+            }
+        }
+
+        .voice-status {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 30px 50px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 10000;
+            display: none;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .voice-status.active {
+            display: block;
+        }
+
+        .voice-status .mic-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            animation: pulse-voice 1.5s infinite;
+        }
+
+        .voice-status h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .voice-status p {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .search-input:focus, .search-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-select:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+            color: #999;
+            opacity: 0.6;
+        }
+
+        .popular-routes {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px dashed #e0e0e0;
+        }
+
+        .popular-routes-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .route-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .route-chip {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .route-chip:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .route-chip:active {
+            transform: translateY(0);
+        }
+
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 10;
+            display: none;
+        }
+
+        .suggestions.active {
+            display: block;
+        }
+
+        .suggestion-item {
+            padding: 15px 20px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s;
+        }
+
+        .suggestion-item:hover {
+            background: #f8f9fa;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .suggestion-address {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .swap-btn {
+            display: block;
+            margin: -10px auto 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .swap-btn:hover {
+            transform: rotate(180deg);
+            background: #764ba2;
+        }
+
+        .search-btn {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .visualizer-btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .visualizer-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(245, 158, 11, 0.4);
+        }
+
+        .current-location-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #667eea;
+            margin-top: 10px;
+            transition: all 0.2s;
+        }
+
+        .current-location-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .results-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+            display: none;
+        }
+
+        .results-container.active {
+            display: block;
+        }
+
+        .results-header {
+            background: white;
+            padding: 30px;
+            border-radius: 20px 20px 0 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .results-header h2 {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .route-summary {
+            font-size: 1.1rem;
+            color: #666;
+        }
+
+        .route-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .route-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+        }
+
+        .route-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .route-info {
+            flex: 1;
+        }
+
+        .route-time {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .route-distance {
+            font-size: 1rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .route-transfers {
+            background: #f0f0f0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .route-transfers.no-transfer {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .route-path {
+            margin-top: 20px;
+        }
+
+        .segment {
+            margin-bottom: 25px;
+            padding-bottom: 25px;
+            border-bottom: 2px dashed #e0e0e0;
+        }
+
+        .segment:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .segment-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .bus-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .route-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .stops-list {
+            margin-left: 40px;
+            padding-left: 20px;
+            border-left: 3px solid #667eea;
+        }
+
+        .stop-item {
+            padding: 10px 0;
+            color: #666;
+        }
+
+        .stop-item.first {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .stop-item.last {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .buses-running {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .buses-running-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .bus-chip {
+            display: inline-block;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .bus-chip.online {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+        
+        .bus-chip:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        /* ============================================
+           ROUTE MODAL STYLES - Professional Bus Route Visualization
+           ============================================ */
+        .route-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100000;
+            animation: fadeIn 0.3s ease;
+            padding: 20px;
+        }
+        
+        .route-modal-content {
+            background: white;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 1100px;
+            max-height: 90vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .route-modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #5a67d8;
+        }
+        
+        .route-modal-header h2 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        
+        .close-modal {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            color: white;
+            font-size: 32px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        
+        .close-modal:hover {
+            background: white;
+            color: #667eea;
+            transform: rotate(90deg) scale(1.1);
+        }
+        
+        .route-modal-body {
+            padding: 30px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        
+        .route-overview {
+            margin-bottom: 30px;
+        }
+        
+        .route-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .info-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        
+        .info-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .info-label {
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        
+        .info-value {
+            font-size: 26px;
+            font-weight: 800;
+            color: #1e293b;
+        }
+        
+        .route-timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 25px;
+            background: linear-gradient(90deg, #10b981 0%, #3b82f6 100%);
+            color: white;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 16px;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .route-visualization {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 30px;
+            margin: 25px 0;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .route-path-container {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 15px;
+        }
+        
+        .route-path-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .route-path-container::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+        
+        .route-path-container::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+        
+        .route-stop-item {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 0;
+            transition: background 0.2s;
+            padding: 8px;
+            border-radius: 8px;
+        }
+        
+        .route-stop-item:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .stop-marker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .stop-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            z-index: 2;
+            transition: transform 0.2s;
+        }
+        
+        .route-stop-item:hover .stop-dot {
+            transform: scale(1.3);
+        }
+        
+        .major-dot {
+            background: #ef4444;
+            width: 18px;
+            height: 18px;
+        }
+        
+        .minor-dot {
+            background: #10b981;
+            width: 12px;
+            height: 12px;
+        }
+        
+        .first-stop .stop-dot {
+            background: #3b82f6 !important;
+            width: 24px !important;
+            height: 24px !important;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+        }
+        
+        .last-stop .stop-dot {
+            background: #f59e0b !important;
+            width: 24px !important;
+            height: 24px !important;
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2);
+        }
+        
+        .stop-line {
+            width: 4px;
+            height: 50px;
+            background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
+            margin-top: 5px;
+            border-radius: 2px;
+        }
+        
+        .stop-details {
+            flex: 1;
+            padding: 8px 0;
+        }
+        
+        .stop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        
+        .stop-name {
+            font-weight: 600;
+            font-size: 15px;
+            color: #1e293b;
+        }
+        
+        .major-stop .stop-name {
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        
+        .stop-time {
+            background: linear-gradient(135deg, #e0e7ff 0%, #dbeafe 100%);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #3730a3;
+        }
+        
+        .stop-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 5px;
+        }
+        
+        .transfer-available {
+            color: #10b981;
+            font-weight: 700;
+        }
+        
+        .route-connections {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            padding: 25px;
+            border-radius: 16px;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+        }
+        
+        .route-connections h3 {
+            margin: 0 0 18px 0;
+            color: #92400e;
+            font-size: 19px;
+            font-weight: 700;
+        }
+        
+        .connection-point {
+            background: white;
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border-left: 5px solid #f59e0b;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+        
+        .connection-stop {
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+        
+        .connecting-routes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .connecting-route {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
+            transition: transform 0.2s;
+        }
+        
+        .connecting-route:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.4);
+        }
+        
+        .route-map-container {
+            margin-top: 30px;
+        }
+        
+        .map-canvas {
+            width: 100%;
+            min-height: 400px;
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 2px solid #cbd5e1;
+        }
+        
+        .loading-spinner {
+            text-align: center;
+            padding: 80px 40px;
+        }
+        
+        .loading-spinner .spinner {
+            border: 5px solid #e2e8f0;
+            border-top: 5px solid #667eea;
+            width: 60px;
+            height: 60px;
+        }
+        
+        .loading-spinner p {
+            margin-top: 20px;
+            font-size: 16px;
+            color: #64748b;
+            font-weight: 600;
+        }
+        
+        .error-message {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #991b1b;
+            padding: 30px;
+            border-radius: 14px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 16px;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { 
+                transform: translateY(50px) scale(0.95);
+                opacity: 0;
+            }
+            to { 
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Running Buses Section */
+        .running-buses-section {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        
+        .running-buses-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .running-buses-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .running-buses-subtitle {
+            color: #64748b;
+            font-size: 1rem;
+            margin-bottom: 25px;
+        }
+        
+        .buses-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .bus-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            color: white;
+        }
+        
+        .bus-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .bus-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+        }
+        
+        .bus-card:hover::before {
+            opacity: 1;
+        }
+        
+        .driver-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .driver-card:hover {
+            box-shadow: 0 15px 40px rgba(118, 75, 162, 0.5);
+        }
+        
+        .passenger-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .passenger-card:hover {
+            box-shadow: 0 15px 40px rgba(245, 87, 108, 0.5);
+        }
+        
+        .card-badge {
+            position: absolute;
+            top: -10px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        
+        .passenger-badge {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .card-action {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        
+        .card-description {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            opacity: 0.9;
+            line-height: 1.5;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+        
+        .bus-number {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .bus-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            background: rgba(34, 197, 94, 0.2);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .bus-status-dot {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse-dot 2s infinite;
+        }
+        
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .bus-route-info {
+            margin-top: 12px;
+            font-size: 0.95rem;
+            opacity: 0.95;
+        }
+        
+        .bus-route-path {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+        }
+        
+        .bus-route-arrow {
+            color: rgba(255,255,255,0.6);
+        }
+        
+        .bus-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            font-size: 0.85rem;
+        }
+        
+        .bus-meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        
+        .bus-meta-label {
+            opacity: 0.7;
+            font-size: 0.75rem;
+        }
+        
+        .bus-meta-value {
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .search-card {
+                padding: 25px;
+            }
+
+            .route-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .buses-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Voice Status Modal -->
+    <div class="voice-status" id="voiceStatus">
+        <div class="mic-icon">🎤</div>
+        <h3 id="voiceTitle">Listening...</h3>
+        <p id="voiceText">Say your location (e.g., "Chandigarh", "Ludhiana")</p>
+    </div>
+
+    <div class="hero">
+        <h1>🚌 SaddaSafar</h1>
+        <p>Find the best bus routes across Punjab</p>
+    </div>
+
+    <div class="search-container">
+        <div class="search-card">
+            <div class="search-title">
+                <span>🔍</span>
+                <span>Plan Your Journey</span>
+            </div>
+
+            <form id="searchForm">
+                <div class="input-group">
+                    <span class="input-icon">📍</span>
+                    <select 
+                        class="search-select" 
+                        id="fromSelect" 
+                        required
+                    >
+                        <option value="">Select Starting Point</option>
+                    </select>
+                    <button type="button" class="voice-btn" onclick="startVoiceInput('from')" title="Voice Search">
+                        🎤
+                    </button>
+                </div>
+
+                <button type="button" class="swap-btn" onclick="swapLocations()">⇅</button>
+
+                <div class="input-group">
+                    <span class="input-icon">🎯</span>
+                    <select 
+                        class="search-select" 
+                        id="toSelect" 
+                        required
+                    >
+                        <option value="">Select Destination</option>
+                    </select>
+                    <button type="button" class="voice-btn" onclick="startVoiceInput('to')" title="Voice Search">
+                        🎤
+                    </button>
+                </div>
+
+                <button type="submit" class="search-btn">🔍 Search Routes</button>
+                
+                <!-- <button type="button" class="visualizer-btn" onclick="window.location.href='/visualizer/'">
+                    📊 View Route Network
+                </button> -->
+
+                <div class="popular-routes">
+                    <div class="popular-routes-title">
+                        <span>⭐</span>
+                        <span>Popular Routes</span>
+                    </div>
+                    <div class="route-chips">
+                        <button type="button" class="route-chip" onclick="selectPopularRoute('Chandigarh', 'Amritsar')">
+                            Chandigarh → Amritsar
+                        </button>
+                        <button type="button" class="route-chip" onclick="selectPopularRoute('Ludhiana', 'Bathinda')">
+                            Ludhiana → Bathinda
+                        </button>
+                        <button type="button" class="route-chip" onclick="selectPopularRoute('Mohali', 'Patiala')">
+                            Mohali → Patiala
+                        </button>
+                        <button type="button" class="route-chip" onclick="selectPopularRoute('Jalandhar', 'Amritsar')">
+                            Jalandhar → Amritsar
+                        </button>
+                        <button type="button" class="route-chip" onclick="selectPopularRoute('Chandigarh', 'Ludhiana')">
+                            Chandigarh → Ludhiana
+                        </button>
+                        <button type="button" class="route-chip" onclick="selectPopularRoute('Patiala', 'Bathinda')">
+                            Patiala → Bathinda
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Running Buses Section -->
+    {% if demo_buses %}
+    <div class="running-buses-section">
+        <div class="running-buses-card">
+            <div class="running-buses-title">
+                <span>🚌</span>
+                <span>Demo Bus - Live Tracking</span>
+            </div>
+            <p class="running-buses-subtitle">Try our live tracking features with the demo bus</p>
+            
+            <div class="buses-grid">
+                {% for bus in demo_buses %}
+                <!-- Driver Tracking Card -->
+                <div class="bus-card driver-card" onclick="window.location.href='{% url 'core:driver_track_bus' bus.id %}'">
+                    <div class="card-badge">Driver Mode</div>
+                    <div class="bus-number">
+                        🚗 {{ bus.bus_number }}
+                        {% if bus.driver_active %}
+                        <span class="bus-status-badge">
+                            <span class="bus-status-dot"></span>
+                            ACTIVE
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    {% if bus.route %}
+                    <div class="bus-route-info">
+                        <div class="bus-route-path">
+                            <span>📍 {{ bus.route.start_location }}</span>
+                            <span class="bus-route-arrow">→</span>
+                            <span>📍 {{ bus.route.end_location }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="card-action">
+                        <span>📱 Start GPS Tracking</span>
+                        <span style="font-size: 1.2rem;">→</span>
+                    </div>
+                    
+                    <div class="card-description">
+                        Click to access driver's GPS tracking interface. Update your real-time location every 30 seconds.
+                    </div>
+                </div>
+
+                <!-- Passenger Tracking Card -->
+                <div class="bus-card passenger-card" onclick="window.location.href='{% url 'core:track_bus' bus.id %}'">
+                    <div class="card-badge passenger-badge">Passenger Mode</div>
+                    <div class="bus-number">
+                        👥 {{ bus.bus_number }}
+                        {% if bus.driver_active %}
+                        <span class="bus-status-badge">
+                            <span class="bus-status-dot"></span>
+                            LIVE
+                        </span>
+                        {% endif %}
+                    </div>
+                    
+                    {% if bus.route %}
+                    <div class="bus-route-info">
+                        <div class="bus-route-path">
+                            <span>📍 {{ bus.route.start_location }}</span>
+                            <span class="bus-route-arrow">→</span>
+                            <span>📍 {{ bus.route.end_location }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="card-action">
+                        <span>🗺️ View Live Location</span>
+                        <span style="font-size: 1.2rem;">→</span>
+                    </div>
+                    
+                    <div class="card-description">
+                        Click to view bus location on map in real-time. Track the bus as a passenger.
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div id="loading" class="loading" style="display: none;">
+        <div class="spinner"></div>
+        <p>Finding best routes for you...</p>
+    </div>
+
+    <div class="results-container" id="resultsContainer">
+        <div class="results-header">
+            <h2 id="resultsTitle">Available Routes</h2>
+            <p class="route-summary" id="routeSummary"></p>
+        </div>
+        <div id="routesList"></div>
+    </div>
+
+    <script>
+        let fromCoords = null;
+        let toCoords = null;
+        let allStops = {{ all_stops_json|safe }};
+        let allUniqueStops = [];
+
+        // Initialize dropdowns
+        function initializeDropdowns() {
+            const fromSelect = document.getElementById('fromSelect');
+            const toSelect = document.getElementById('toSelect');
+            
+            // Get unique stops by name
+            const uniqueStopsMap = new Map();
+            allStops.forEach(stop => {
+                if (!uniqueStopsMap.has(stop.name)) {
+                    uniqueStopsMap.set(stop.name, stop);
+                }
+            });
+
+            // Sort stops alphabetically
+            allUniqueStops = Array.from(uniqueStopsMap.values()).sort((a, b) => 
+                a.name.localeCompare(b.name)
+            );
+
+            console.log('Total unique stops:', allUniqueStops.length);
+
+            // Populate both dropdowns
+            populateSelect(fromSelect, allUniqueStops);
+            populateSelect(toSelect, allUniqueStops);
+        }
+
+        function populateSelect(selectElement, stops) {
+            // Clear except first option
+            const firstOption = selectElement.options[0];
+            selectElement.innerHTML = '';
+            selectElement.appendChild(firstOption);
+
+            // Add all stops
+            stops.forEach(stop => {
+                const option = document.createElement('option');
+                option.value = stop.name;
+                option.textContent = stop.name;
+                option.dataset.lat = stop.lat;
+                option.dataset.lng = stop.lng;
+                option.dataset.id = stop.id;
+                selectElement.appendChild(option);
+            });
+        }
+
+        function selectPopularRoute(from, to) {
+            const fromSelect = document.getElementById('fromSelect');
+            const toSelect = document.getElementById('toSelect');
+
+            // Find and select the options
+            for (let i = 0; i < fromSelect.options.length; i++) {
+                if (fromSelect.options[i].value === from) {
+                    fromSelect.selectedIndex = i;
+                    break;
+                }
+            }
+
+            for (let i = 0; i < toSelect.options.length; i++) {
+                if (toSelect.options[i].value === to) {
+                    toSelect.selectedIndex = i;
+                    break;
+                }
+            }
+
+            // Trigger the search
+            document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+        }
+
+        function swapLocations() {
+            const fromSelect = document.getElementById('fromSelect');
+            const toSelect = document.getElementById('toSelect');
+            
+            const tempIndex = fromSelect.selectedIndex;
+            fromSelect.selectedIndex = toSelect.selectedIndex;
+            toSelect.selectedIndex = tempIndex;
+        }
+
+        document.getElementById('searchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const fromSelect = document.getElementById('fromSelect');
+            const toSelect = document.getElementById('toSelect');
+            
+            if (fromSelect.selectedIndex === 0 || toSelect.selectedIndex === 0) {
+                alert('Please select both starting point and destination');
+                return;
+            }
+
+            const fromOption = fromSelect.options[fromSelect.selectedIndex];
+            const toOption = toSelect.options[toSelect.selectedIndex];
+
+            if (fromOption.value === toOption.value) {
+                alert('Starting point and destination cannot be the same');
+                return;
+            }
+
+            // Get coordinates from data attributes
+            fromCoords = {
+                id: parseInt(fromOption.dataset.id),
+                name: fromOption.value,
+                lat: parseFloat(fromOption.dataset.lat),
+                lng: parseFloat(fromOption.dataset.lng)
+            };
+
+            toCoords = {
+                id: parseInt(toOption.dataset.id),
+                name: toOption.value,
+                lat: parseFloat(toOption.dataset.lat),
+                lng: parseFloat(toOption.dataset.lng)
+            };
+
+            console.log('Searching route from', fromCoords, 'to', toCoords);
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultsContainer').classList.remove('active');
+
+            try {
+                const response = await fetch('/api/search-routes/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        from: {
+                            name: fromCoords.name,
+                            lat: fromCoords.lat,
+                            lng: fromCoords.lng
+                        },
+                        to: {
+                            name: toCoords.name,
+                            lat: toCoords.lat,
+                            lng: toCoords.lng
+                        }
+                    })
+                });
+
+                const data = await response.json();
+                console.log('Search response:', data);
+
+                if (data.success && data.routes && data.routes.length > 0) {
+                    displayResults(data.routes);
+                } else {
+                    alert(data.error || 'No routes found between these locations. Try another route!');
+                    document.getElementById('loading').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error searching routes:', error);
+                alert('Error searching routes: ' + error.message);
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+
+        function displayResults(routes) {
+            const container = document.getElementById('resultsContainer');
+            const routesList = document.getElementById('routesList');
+            const resultsTitle = document.getElementById('resultsTitle');
+            const routeSummary = document.getElementById('routeSummary');
+
+            document.getElementById('loading').style.display = 'none';
+
+            resultsTitle.textContent = `${routes.length} Route${routes.length !== 1 ? 's' : ''} Found`;
+            routeSummary.textContent = `From ${fromCoords.name} to ${toCoords.name}`;
+
+            routesList.innerHTML = routes.map((route, index) => `
+                <div class="route-card" onclick="selectRoute(${index})">
+                    <div class="route-header">
+                        <div class="route-info">
+                            <div class="route-time">⏱️ ${route.eta_minutes || 'N/A'} min</div>
+                            <div class="route-distance">📏 ${route.total_distance || 'N/A'} km</div>
+                        </div>
+                        <div class="route-transfers ${route.num_transfers === 0 ? 'no-transfer' : ''}">
+                            ${route.num_transfers === 0 ? '✓ Direct' : `${route.num_transfers} Transfer${route.num_transfers !== 1 ? 's' : ''}`}
+                        </div>
+                    </div>
+                    <div class="route-path">
+                        ${route.segments ? route.segments.map(segment => `
+                            <div class="segment">
+                                <div class="segment-header">
+                                    <div class="bus-badge">🚌 ${segment.route?.route_number || 'N/A'}</div>
+                                    <div class="route-name">${segment.route?.name || 'Unknown Route'}</div>
+                                </div>
+                                <div class="stops-list">
+                                    <div class="stop-item first">🟢 ${segment.stops && segment.stops[0] ? segment.stops[0].name : 'Start'}</div>
+                                    ${segment.stops && segment.stops.length > 2 ? `<div class="stop-item">⋮ ${segment.stops.length - 2} stops</div>` : ''}
+                                    <div class="stop-item last">🔴 ${segment.stops && segment.stops.length > 0 ? segment.stops[segment.stops.length - 1].name : 'End'}</div>
+                                </div>
+                                ${segment.buses && segment.buses.length > 0 ? `
+                                    <div class="buses-running">
+                                        <div class="buses-running-title">🚌 Buses Available (click to view complete route):</div>
+                                        ${segment.buses.map(bus => `
+                                            <span class="bus-chip ${bus.is_online ? 'online' : ''}" onclick="showBusCompleteRoute('${bus.number}')" style="cursor:pointer;">${bus.number}</span>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `).join('') : '<p>No route details available</p>'}
+                    </div>
+                </div>
+            `).join('');
+
+            container.classList.add('active');
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        function showBusCompleteRoute(busNumber) {
+            // Show loading modal
+            const modal = document.createElement('div');
+            modal.className = 'route-modal';
+            modal.innerHTML = `
+                <div class="route-modal-content">
+                    <div class="route-modal-header">
+                        <h2>🚌 ${busNumber} - Complete Route</h2>
+                        <button class="close-modal" onclick="this.closest('.route-modal').remove()">&times;</button>
+                    </div>
+                    <div class="route-modal-body">
+                        <div class="loading-spinner">
+                            <div class="spinner"></div>
+                            <p>Loading complete route details...</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            // Fetch bus route data
+            fetch(`/api/bus-route/${busNumber}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        displayBusRouteModal(modal, data);
+                    } else {
+                        modal.querySelector('.route-modal-body').innerHTML = 
+                            `<div class="error-message">❌ ${data.message}</div>`;
+                    }
+                })
+                .catch(error => {
+                    modal.querySelector('.route-modal-body').innerHTML = 
+                        `<div class="error-message">❌ Error loading route: ${error.message}</div>`;
+                });
+        }
+        
+        function displayBusRouteModal(modal, data) {
+            const { bus, route, stops, connections, departure_time, arrival_time } = data;
+            
+            let connectionsHTML = '';
+            if (connections && connections.length > 0) {
+                connectionsHTML = `
+                    <div class="route-connections">
+                        <h3>🔄 Transfer Points Available</h3>
+                        ${connections.map(conn => `
+                            <div class="connection-point">
+                                <div class="connection-stop">📍 ${conn.stop_name}</div>
+                                <div class="connecting-routes">
+                                    ${conn.connecting_routes.map(r => `
+                                        <span class="connecting-route" title="${r.name}">
+                                            ${r.route_number}: ${r.start} → ${r.end}
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            modal.querySelector('.route-modal-body').innerHTML = `
+                <div class="route-overview">
+                    <div class="route-info-grid">
+                        <div class="info-card">
+                            <div class="info-label">Route</div>
+                            <div class="info-value">${route.route_number}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">Distance</div>
+                            <div class="info-value">${route.distance_km.toFixed(1)} km</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">Duration</div>
+                            <div class="info-value">${route.estimated_duration_minutes} min</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">Total Stops</div>
+                            <div class="info-value">${data.total_stops}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="route-timeline-header">
+                        <span class="timeline-start">🚏 ${route.start_location} - ${departure_time}</span>
+                        <span class="timeline-end">${route.end_location} - ${arrival_time} 🚏</span>
+                    </div>
+                </div>
+                
+                <div class="route-visualization">
+                    <h3 style="margin:0 0 20px 0; color:#1e293b;">📍 All Stops on Route</h3>
+                    <div class="route-path-container">
+                        ${stops.map((stop, index) => {
+                            const isMajor = stop.is_major_stop;
+                            const isFirst = index === 0;
+                            const isLast = index === stops.length - 1;
+                            
+                            return `
+                                <div class="route-stop-item ${isMajor ? 'major-stop' : 'minor-stop'} ${isFirst ? 'first-stop' : ''} ${isLast ? 'last-stop' : ''}">
+                                    <div class="stop-marker">
+                                        <div class="stop-dot ${isMajor ? 'major-dot' : 'minor-dot'}"></div>
+                                        ${index < stops.length - 1 ? '<div class="stop-line"></div>' : ''}
+                                    </div>
+                                    <div class="stop-details">
+                                        <div class="stop-header">
+                                            <span class="stop-name">${stop.stop_name}</span>
+                                            <span class="stop-time">${stop.arrival_time}</span>
+                                        </div>
+                                        ${isMajor ? `
+                                            <div class="stop-meta">
+                                                <span class="stop-distance">📏 ${stop.distance_from_start.toFixed(1)} km from start</span>
+                                                ${connections.find(c => c.stop_id === stop.id) ? 
+                                                    '<span class="transfer-available">🔄 Transfer available</span>' : ''}
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+                
+                ${connectionsHTML}
+                
+                <div class="route-map-container">
+                    <h3 style="margin:20px 0 15px 0; color:#1e293b;">🗺️ Route Map Visualization</h3>
+                    <div class="map-canvas" id="routeMap"></div>
+                </div>
+            `;
+            
+            // Initialize map visualization
+            setTimeout(() => initializeRouteMap(stops), 100);
+        }
+        
+        function initializeRouteMap(stops) {
+            const mapContainer = document.getElementById('routeMap');
+            if (!mapContainer || stops.length === 0) return;
+            
+            // Calculate bounds
+            const lats = stops.map(s => s.latitude);
+            const lngs = stops.map(s => s.longitude);
+            const minLat = Math.min(...lats);
+            const maxLat = Math.max(...lats);
+            const minLng = Math.min(...lngs);
+            const maxLng = Math.max(...lngs);
+            
+            const width = mapContainer.clientWidth;
+            const height = 400;
+            
+            // Create SVG
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', width);
+            svg.setAttribute('height', height);
+            svg.style.background = 'linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%)';
+            svg.style.borderRadius = '12px';
+            
+            // Add padding
+            const padding = 40;
+            const scaleX = (lng) => ((lng - minLng) / (maxLng - minLng || 0.01)) * (width - padding * 2) + padding;
+            const scaleY = (lat) => height - (((lat - minLat) / (maxLat - minLat || 0.01)) * (height - padding * 2) + padding);
+            
+            // Draw route line
+            const pathData = stops.map((stop, i) => 
+                `${i === 0 ? 'M' : 'L'} ${scaleX(stop.longitude)} ${scaleY(stop.latitude)}`
+            ).join(' ');
+            
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', pathData);
+            path.setAttribute('stroke', '#4F46E5');
+            path.setAttribute('stroke-width', '4');
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('stroke-linejoin', 'round');
+            svg.appendChild(path);
+            
+            // Draw stops
+            stops.forEach((stop, index) => {
+                const x = scaleX(stop.longitude);
+                const y = scaleY(stop.latitude);
+                const isFirst = index === 0;
+                const isLast = index === stops.length - 1;
+                const isMajor = stop.is_major_stop;
+                
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', x);
+                circle.setAttribute('cy', y);
+                circle.setAttribute('r', isFirst || isLast ? '12' : (isMajor ? '8' : '5'));
+                circle.setAttribute('fill', isFirst ? '#3b82f6' : (isLast ? '#f59e0b' : (isMajor ? '#ef4444' : '#10b981')));
+                circle.setAttribute('stroke', 'white');
+                circle.setAttribute('stroke-width', '3');
+                circle.style.cursor = 'pointer';
+                
+                const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+                title.textContent = `${stop.stop_name} - ${stop.arrival_time}`;
+                circle.appendChild(title);
+                
+                svg.appendChild(circle);
+            });
+            
+            mapContainer.appendChild(svg);
+        }
+
+        // Voice Recognition with NLP
+        let recognition = null;
+        let currentVoiceTarget = null;
+
+        function initializeVoiceRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-IN'; // Indian English for better Punjabi city recognition
+                
+                recognition.onstart = function() {
+                    document.getElementById('voiceStatus').classList.add('active');
+                    document.getElementById('voiceTitle').textContent = 'Listening...';
+                    document.getElementById('voiceText').textContent = 'Say your location (e.g., "Chandigarh", "Ludhiana")';
+                };
+                
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    console.log('Voice input:', transcript);
+                    
+                    document.getElementById('voiceTitle').textContent = 'Processing...';
+                    document.getElementById('voiceText').textContent = `Heard: "${transcript}"`;
+                    
+                    // Process with NLP
+                    processVoiceInput(transcript, currentVoiceTarget);
+                };
+                
+                recognition.onerror = function(event) {
+                    console.error('Speech recognition error:', event.error);
+                    document.getElementById('voiceTitle').textContent = 'Error';
+                    document.getElementById('voiceText').textContent = 'Could not recognize speech. Please try again.';
+                    setTimeout(() => {
+                        document.getElementById('voiceStatus').classList.remove('active');
+                    }, 2000);
+                };
+                
+                recognition.onend = function() {
+                    setTimeout(() => {
+                        document.getElementById('voiceStatus').classList.remove('active');
+                    }, 1500);
+                };
+            } else {
+                console.warn('Speech recognition not supported');
+            }
+        }
+
+        function startVoiceInput(target) {
+            if (!recognition) {
+                initializeVoiceRecognition();
+            }
+            
+            if (!recognition) {
+                alert('Voice recognition is not supported in your browser. Please use Chrome or Edge.');
+                return;
+            }
+            
+            currentVoiceTarget = target;
+            recognition.start();
+        }
+
+        function processVoiceInput(transcript, target) {
+            // NLP Processing: Extract city names from voice input
+            const cleaned = transcript.toLowerCase().trim();
+            
+            // Common variations and patterns
+            const patterns = [
+                /from\s+(\w+)/i,
+                /to\s+(\w+)/i,
+                /^(\w+)\s+to\s+(\w+)$/i,
+                /go\s+to\s+(\w+)/i,
+                /start\s+from\s+(\w+)/i,
+                /starting\s+point\s+(\w+)/i,
+                /destination\s+(\w+)/i,
+            ];
+            
+            let matchedCity = null;
+            
+            // Try pattern matching first
+            for (const pattern of patterns) {
+                const match = cleaned.match(pattern);
+                if (match) {
+                    // Get the captured city name
+                    const cityIndex = match.length === 3 ? (target === 'from' ? 1 : 2) : 1;
+                    if (match[cityIndex]) {
+                        matchedCity = match[cityIndex];
+                        break;
+                    }
+                }
+            }
+            
+            // If no pattern match, treat entire input as city name
+            if (!matchedCity) {
+                matchedCity = cleaned
+                    .replace(/from|to|go|start|starting point|destination/gi, '')
+                    .trim();
+            }
+            
+            // Fuzzy match with available cities
+            const bestMatch = findBestCityMatch(matchedCity);
+            
+            if (bestMatch) {
+                // Select the city in dropdown
+                const selectElement = document.getElementById(target === 'from' ? 'fromSelect' : 'toSelect');
+                
+                // Find the option that matches
+                for (let i = 0; i < selectElement.options.length; i++) {
+                    if (selectElement.options[i].text.toLowerCase() === bestMatch.name.toLowerCase()) {
+                        selectElement.selectedIndex = i;
+                        
+                        // Store coordinates
+                        if (target === 'from') {
+                            fromCoords = { 
+                                name: bestMatch.name, 
+                                lat: bestMatch.lat, 
+                                lng: bestMatch.lng 
+                            };
+                        } else {
+                            toCoords = { 
+                                name: bestMatch.name, 
+                                lat: bestMatch.lat, 
+                                lng: bestMatch.lng 
+                            };
+                        }
+                        
+                        // Show success
+                        document.getElementById('voiceTitle').textContent = '✅ Found!';
+                        document.getElementById('voiceText').textContent = `Selected: ${bestMatch.name}`;
+                        
+                        break;
+                    }
+                }
+            } else {
+                // No match found
+                document.getElementById('voiceTitle').textContent = '❌ Not Found';
+                document.getElementById('voiceText').textContent = `Could not find "${matchedCity}". Please try again.`;
+            }
+        }
+
+        function findBestCityMatch(input) {
+            if (!input || input.length < 2) return null;
+            
+            input = input.toLowerCase().trim();
+            
+            // Exact match first
+            for (const stop of allUniqueStops) {
+                if (stop.name.toLowerCase() === input) {
+                    return stop;
+                }
+            }
+            
+            // Starts with match
+            for (const stop of allUniqueStops) {
+                if (stop.name.toLowerCase().startsWith(input)) {
+                    return stop;
+                }
+            }
+            
+            // Contains match
+            for (const stop of allUniqueStops) {
+                if (stop.name.toLowerCase().includes(input)) {
+                    return stop;
+                }
+            }
+            
+            // Fuzzy match using Levenshtein-like similarity
+            let bestMatch = null;
+            let bestSimilarity = 0;
+            
+            for (const stop of allUniqueStops) {
+                const similarity = calculateSimilarity(input, stop.name.toLowerCase());
+                if (similarity > bestSimilarity && similarity > 0.6) {
+                    bestSimilarity = similarity;
+                    bestMatch = stop;
+                }
+            }
+            
+            return bestMatch;
+        }
+
+        function calculateSimilarity(str1, str2) {
+            // Simple similarity based on common characters
+            const longer = str1.length > str2.length ? str1 : str2;
+            const shorter = str1.length > str2.length ? str2 : str1;
+            
+            if (longer.length === 0) return 1.0;
+            
+            let matches = 0;
+            for (let i = 0; i < shorter.length; i++) {
+                if (longer.includes(shorter[i])) {
+                    matches++;
+                }
+            }
+            
+            return matches / longer.length;
+        }
+
+        // function selectRoute(index) {
+        //     alert('Route selected! In the full version, you can track buses on this route.');
+        // }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDropdowns();
+            initializeVoiceRecognition();
+        });
+    </script>
+</body>
+</html>

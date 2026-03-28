@@ -1,0 +1,20 @@
+# 1. Activate virtual environment
+& "c:\Users\Anuj Kumar\Documents\Sadda-Safar Bus Tracking System\venv\Scripts\Activate.ps1"
+
+# 2. Navigate to project directory
+cd "c:\Users\Anuj Kumar\Documents\Sadda-Safar Bus Tracking System\saddasafar"
+
+# 3. Run database migrations
+python manage.py migrate
+
+# 4. Populate sample data
+python manage.py populate_sample_data
+
+# 5. Start Django server (in new terminal)
+python manage.py runserver
+
+# 6. Start bus simulation (in new terminal)
+python manage.py simulate_buses_v2 --interval 30
+
+# 7. Start offline driver monitoring (in new terminal)
+python manage.py check_offline_drivers

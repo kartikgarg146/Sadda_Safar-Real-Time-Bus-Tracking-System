@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ bus.bus_number }} - Linear Route View - SaddaSafar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .route-info {
+            padding: 30px;
+            background: #f8f9fa;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .info-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .linear-track-container {
+            padding: 40px;
+            background: white;
+        }
+
+        .track-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .track-header h2 {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .progress-info {
+            font-size: 1.1rem;
+            color: #666;
+        }
+
+        .linear-track {
+            position: relative;
+            padding: 60px 0;
+        }
+
+        .track-line {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 6px;
+            background: #e0e0e0;
+            transform: translateX(-50%);
+        }
+
+        .track-progress {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            transition: height 1s ease;
+        }
+
+        .station {
+            position: relative;
+            margin-bottom: 80px;
+            display: flex;
+            align-items: center;
+        }
+
+        .station:last-child {
+            margin-bottom: 0;
+        }
+
+        .station-left {
+            flex: 1;
+            text-align: right;
+            padding-right: 40px;
+        }
+
+        .station-right {
+            flex: 1;
+            text-align: left;
+            padding-left: 40px;
+        }
+
+        .station-marker {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            border: 4px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #666;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+
+        .station.completed .station-marker {
+            background: #10b981;
+            border-color: #10b981;
+            color: white;
+        }
+
+        .station.current .station-marker {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.6);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.2);
+            }
+        }
+
+        .station-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .station.completed .station-name {
+            color: #10b981;
+        }
+
+        .station.current .station-name {
+            color: #667eea;
+        }
+
+        .station-time {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .station-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .status-completed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-current {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-upcoming {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .bus-indicator {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            transition: top 1s ease;
+        }
+
+        .bus-icon {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .eta-badge {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #f59e0b;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 2px 10px rgba(245, 158, 11, 0.3);
+        }
+
+        .distance-info {
+            font-size: 0.85rem;
+            color: #9ca3af;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .route-info {
+                grid-template-columns: 1fr;
+            }
+
+            .linear-track-container {
+                padding: 20px;
+            }
+
+            .station-left,
+            .station-right {
+                padding: 0 20px;
+            }
+
+            .station-name {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚌 {{ bus.bus_number }}</h1>
+            <p>{{ bus.route.name }}</p>
+        </div>
+
+        <div class="route-info">
+            <div class="info-card">
+                <div class="info-label">Current Speed</div>
+                <div class="info-value" id="currentSpeed">{{ current_speed }} km/h</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Progress</div>
+                <div class="info-value" id="progressPercent">{{ progress }}%</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Distance Covered</div>
+                <div class="info-value" id="distanceCovered">{{ distance_covered }} km</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Distance Remaining</div>
+                <div class="info-value" id="distanceRemaining">{{ distance_remaining }} km</div>
+            </div>
+        </div>
+
+        <div class="linear-track-container">
+            <div class="track-header">
+                <h2>Route Progress</h2>
+                <p class="progress-info">
+                    <span id="currentStopName">{{ current_stop_name }}</span> → 
+                    <span id="nextStopName">{{ next_stop_name }}</span>
+                </p>
+            </div>
+
+            <div class="linear-track">
+                <div class="track-line">
+                    <div class="track-progress" id="trackProgress" style="height: {{ progress }}%;"></div>
+                </div>
+
+                <div class="bus-indicator" id="busIndicator" style="top: {{ progress }}%;">
+                    <div class="eta-badge" id="etaBadge">{{ eta }} min</div>
+                    <div class="bus-icon">🚌</div>
+                </div>
+
+                {% for stop in route_stops %}
+                <div class="station {% if forloop.counter0 < current_stop_index %}completed{% elif forloop.counter0 == current_stop_index %}current{% endif %}" 
+                     data-stop-index="{{ forloop.counter0 }}"
+                     style="z-index: {{ forloop.revcounter }};">
+                    
+                    {% if forloop.counter0|divisibleby:2 %}
+                    <!-- Right side -->
+                    <div class="station-left"></div>
+                    <div class="station-marker">{{ forloop.counter }}</div>
+                    <div class="station-right">
+                        <div class="station-name">{{ stop.stop_name }}</div>
+                        <div class="station-time">⏰ {{ stop.scheduled_arrival_time|time:"H:i" }}</div>
+                        <div class="distance-info">📍 {{ stop.distance_from_start|floatformat:1 }} km from start</div>
+                        <span class="station-status {% if forloop.counter0 < current_stop_index %}status-completed{% elif forloop.counter0 == current_stop_index %}status-current{% else %}status-upcoming{% endif %}">
+                            {% if forloop.counter0 < current_stop_index %}
+                                ✓ Completed
+                            {% elif forloop.counter0 == current_stop_index %}
+                                🚌 Current
+                            {% else %}
+                                ⏳ Upcoming
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% else %}
+                    <!-- Left side -->
+                    <div class="station-left">
+                        <div class="station-name">{{ stop.stop_name }}</div>
+                        <div class="station-time">⏰ {{ stop.scheduled_arrival_time|time:"H:i" }}</div>
+                        <div class="distance-info">📍 {{ stop.distance_from_start|floatformat:1 }} km from start</div>
+                        <span class="station-status {% if forloop.counter0 < current_stop_index %}status-completed{% elif forloop.counter0 == current_stop_index %}status-current{% else %}status-upcoming{% endif %}">
+                            {% if forloop.counter0 < current_stop_index %}
+                                ✓ Completed
+                            {% elif forloop.counter0 == current_stop_index %}
+                                🚌 Current
+                            {% else %}
+                                ⏳ Upcoming
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="station-marker">{{ forloop.counter }}</div>
+                    <div class="station-right"></div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh every 5 seconds
+        setInterval(() => {
+            location.reload();
+        }, 5000);
+    </script>
+</body>
+</html>

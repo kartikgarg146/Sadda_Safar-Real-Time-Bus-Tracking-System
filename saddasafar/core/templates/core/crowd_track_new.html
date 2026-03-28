@@ -1,0 +1,519 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Help Track Bus - SaddaSafar</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{% static 'core/manifest.json' %}">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 1.25rem 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .header p {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .status-section {
+            text-align: center;
+            padding: 1rem 0;
+        }
+
+        .status-indicator {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            background: #f5f5f5;
+            border: 4px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .status-indicator.active {
+            background: #e8f5e9;
+            border-color: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .status-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+
+        .status-text.active {
+            color: #4CAF50;
+        }
+
+        .status-desc {
+            font-size: 0.875rem;
+            color: #999;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .stat-box {
+            background: #f9f9f9;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #eee;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .stat-value.green {
+            color: #4CAF50;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-start {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-stop {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-stop:hover {
+            background: #da190b;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #666;
+            font-size: 0.875rem;
+        }
+
+        .info-value {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.875rem;
+        }
+
+        .info-value.online {
+            color: #4CAF50;
+        }
+
+        .info-value.offline {
+            color: #f44336;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .log-container {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .log-entry {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.875rem;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #999;
+            font-size: 0.75rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #e8f5e9;
+            color: #4CAF50;
+        }
+
+        .badge-warning {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .badge-info {
+            background: #e3f2fd;
+            color: #2196F3;
+        }
+
+        .how-it-works {
+            background: #f9f9f9;
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .how-it-works ol {
+            margin-left: 1.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .how-it-works li {
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: #666;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    {% csrf_token %}
+    
+    <div class="header">
+        <h1>🚌 Help Track Bus</h1>
+        <p>Your location helps others track buses in real-time</p>
+    </div>
+
+    <div class="container">
+        <!-- Status Card -->
+        <div class="card">
+            <div class="status-section">
+                <div class="status-indicator" id="statusIcon">
+                    📍
+                </div>
+                <div class="status-text" id="statusText">Not Tracking</div>
+                <div class="status-desc" id="statusDesc">Press Start to begin helping</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">Current Speed</div>
+                    <div class="stat-value" id="speedValue">0</div>
+                    <div class="stat-label">km/h</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Updates Sent</div>
+                    <div class="stat-value green" id="updateCount">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">GPS Accuracy</div>
+                    <div class="stat-value" id="accuracyValue">-</div>
+                    <div class="stat-label">meters</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Queued</div>
+                    <div class="stat-value" id="queuedCount">0</div>
+                    <div class="stat-label">offline</div>
+                </div>
+            </div>
+
+            <button class="btn btn-start" id="trackBtn">
+                Start Tracking
+            </button>
+        </div>
+
+        <!-- Current Status -->
+        <div class="card">
+            <div class="card-title">📊 Current Status</div>
+            <div class="info-row">
+                <span class="info-label">Connection</span>
+                <span class="info-value online" id="connectionStatus">Online</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">In Vehicle</span>
+                <span class="info-value" id="vehicleStatus">Not Detected</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Matched Route</span>
+                <span class="info-value" id="routeStatus">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Tracking Duration</span>
+                <span class="info-value" id="durationValue">0 min</span>
+            </div>
+        </div>
+
+        <!-- Activity Log -->
+        <div class="card">
+            <div class="card-title">📝 Activity Log</div>
+            <div class="log-container" id="activityLog">
+                <div class="log-entry">
+                    <div>Waiting to start tracking...</div>
+                    <div class="log-time">Ready</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- How It Works -->
+        <div class="card">
+            <div class="card-title">ℹ️ How It Works</div>
+            <div class="how-it-works">
+                <ol>
+                    <li><strong>Board a bus</strong> - Start tracking when you get on</li>
+                    <li><strong>Keep phone active</strong> - App tracks your location while open</li>
+                    <li><strong>Auto-detection</strong> - Detects bus movement (speed 10+ km/h)</li>
+                    <li><strong>Works offline</strong> - Data syncs when internet returns</li>
+                    <li><strong>Stop when done</strong> - Press Stop when you get off the bus</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'core/js/crowd-tracker.js' %}"></script>
+    <script>
+        let updateCount = 0;
+        let trackingStartTime = null;
+        let durationInterval = null;
+
+        const trackBtn = document.getElementById('trackBtn');
+        const statusIcon = document.getElementById('statusIcon');
+        const statusText = document.getElementById('statusText');
+        const statusDesc = document.getElementById('statusDesc');
+
+        // Start/Stop Button
+        trackBtn.addEventListener('click', () => {
+            if (crowdTracker.isTracking) {
+                stopTracking();
+            } else {
+                startTracking();
+            }
+        });
+
+        function startTracking() {
+            crowdTracker.startTracking();
+            trackBtn.textContent = 'Stop Tracking';
+            trackBtn.classList.remove('btn-start');
+            trackBtn.classList.add('btn-stop');
+            
+            statusIcon.classList.add('active');
+            statusIcon.textContent = '🎯';
+            statusText.textContent = 'Tracking Active';
+            statusText.classList.add('active');
+            statusDesc.textContent = 'Helping track buses in your area';
+            
+            trackingStartTime = Date.now();
+            durationInterval = setInterval(updateDuration, 60000); // Update every minute
+            
+            addLog('✅ Tracking started');
+        }
+
+        function stopTracking() {
+            crowdTracker.stopTracking();
+            trackBtn.textContent = 'Start Tracking';
+            trackBtn.classList.remove('btn-stop');
+            trackBtn.classList.add('btn-start');
+            
+            statusIcon.classList.remove('active');
+            statusIcon.textContent = '📍';
+            statusText.textContent = 'Not Tracking';
+            statusText.classList.remove('active');
+            statusDesc.textContent = 'Press Start to begin helping';
+            
+            if (durationInterval) {
+                clearInterval(durationInterval);
+                durationInterval = null;
+            }
+            trackingStartTime = null;
+            document.getElementById('durationValue').textContent = '0 min';
+            
+            addLog('⏹️ Tracking stopped');
+        }
+
+        function updateDuration() {
+            if (trackingStartTime) {
+                const duration = Math.floor((Date.now() - trackingStartTime) / 60000);
+                document.getElementById('durationValue').textContent = duration + ' min';
+            }
+        }
+
+        // Override handlePosition to update UI
+        const originalHandlePosition = crowdTracker.handlePosition.bind(crowdTracker);
+        crowdTracker.handlePosition = function(position) {
+            originalHandlePosition(position);
+            
+            updateCount++;
+            const { latitude, longitude, accuracy, speed } = position.coords;
+            const speedKmh = speed ? (speed * 3.6).toFixed(1) : '0.0';
+            
+            document.getElementById('speedValue').textContent = speedKmh;
+            document.getElementById('updateCount').textContent = updateCount;
+            document.getElementById('accuracyValue').textContent = accuracy ? accuracy.toFixed(0) : '-';
+            document.getElementById('queuedCount').textContent = crowdTracker.offlineQueue.length;
+            
+            // Check if in vehicle (simplified: speed > 10 km/h)
+            if (parseFloat(speedKmh) > 10) {
+                document.getElementById('vehicleStatus').textContent = 'Yes - Moving';
+                document.getElementById('vehicleStatus').className = 'info-value online';
+                
+                if (updateCount % 10 === 0) { // Log every 10th update
+                    addLog(`🚌 Vehicle detected: ${speedKmh} km/h`);
+                }
+            } else {
+                document.getElementById('vehicleStatus').textContent = 'No - Stationary';
+                document.getElementById('vehicleStatus').className = 'info-value';
+            }
+            
+            // Update route status if matched
+            if (crowdTracker.lastPosition && crowdTracker.lastPosition.matchedRoute) {
+                document.getElementById('routeStatus').textContent = 'Matched';
+                document.getElementById('routeStatus').className = 'info-value online';
+            }
+        };
+
+        // Connection status
+        window.addEventListener('online', () => {
+            document.getElementById('connectionStatus').textContent = 'Online';
+            document.getElementById('connectionStatus').className = 'info-value online';
+            addLog('📡 Back online - syncing data');
+        });
+
+        window.addEventListener('offline', () => {
+            document.getElementById('connectionStatus').textContent = 'Offline';
+            document.getElementById('connectionStatus').className = 'info-value offline';
+            addLog('📴 Offline - queuing data');
+        });
+
+        // Add log entry
+        function addLog(message) {
+            const logContainer = document.getElementById('activityLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `
+                <div>${message}</div>
+                <div class="log-time">${time}</div>
+            `;
+            logContainer.insertBefore(entry, logContainer.firstChild);
+            
+            // Keep only last 20 entries
+            while (logContainer.children.length > 20) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await crowdTracker.init();
+            addLog('💡 Ready to track - press Start when on bus');
+        });
+    </script>
+</body>
+</html>

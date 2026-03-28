@@ -1,0 +1,252 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+<style>
+    .upload-container {
+        max-width: 900px;
+        margin: 30px auto;
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .upload-box {
+        border: 3px dashed #417690;
+        border-radius: 8px;
+        padding: 40px;
+        text-align: center;
+        background: #f8f9fa;
+        margin: 20px 0;
+    }
+    
+    .upload-box:hover {
+        background: #e9ecef;
+        cursor: pointer;
+    }
+    
+    .file-input {
+        display: none;
+    }
+    
+    .upload-btn {
+        background: #417690;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 5px;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+    
+    .upload-btn:hover {
+        background: #2d5468;
+    }
+    
+    .format-guide {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 5px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .format-guide h3 {
+        margin-top: 0;
+        color: #856404;
+    }
+    
+    .csv-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 15px 0;
+        font-size: 13px;
+    }
+    
+    .csv-table th,
+    .csv-table td {
+        border: 1px solid #dee2e6;
+        padding: 8px;
+        text-align: left;
+    }
+    
+    .csv-table th {
+        background: #f8f9fa;
+        font-weight: bold;
+    }
+    
+    .required {
+        color: #dc3545;
+    }
+    
+    .download-sample {
+        display: inline-block;
+        background: #28a745;
+        color: white;
+        padding: 10px 20px;
+        text-decoration: none;
+        border-radius: 5px;
+        margin: 10px 0;
+    }
+    
+    .download-sample:hover {
+        background: #218838;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <h1>📤 Bulk Import Routes from CSV</h1>
+    <p>Upload a CSV file to create or update multiple routes at once.</p>
+    
+    <div class="format-guide">
+        <h3>📋 CSV Format Requirements</h3>
+        <p>Your CSV file must include the following columns:</p>
+        
+        <table class="csv-table">
+            <thead>
+                <tr>
+                    <th>Column Name</th>
+                    <th>Required</th>
+                    <th>Type</th>
+                    <th>Example</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>route_number</td>
+                    <td class="required">✅ Yes</td>
+                    <td>Text</td>
+                    <td>PB-001</td>
+                    <td>Unique identifier</td>
+                </tr>
+                <tr>
+                    <td>name</td>
+                    <td class="required">✅ Yes</td>
+                    <td>Text</td>
+                    <td>Ludhiana to Chandigarh Express</td>
+                    <td>Descriptive name</td>
+                </tr>
+                <tr>
+                    <td>route_type</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>EXPRESS</td>
+                    <td>REGULAR, EXPRESS, or CIRCULAR</td>
+                </tr>
+                <tr>
+                    <td>start_city</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>Ludhiana</td>
+                    <td>Starting city</td>
+                </tr>
+                <tr>
+                    <td>end_city</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>Chandigarh</td>
+                    <td>Ending city</td>
+                </tr>
+                <tr>
+                    <td>start_location</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>Ludhiana Bus Stand</td>
+                    <td>Specific location</td>
+                </tr>
+                <tr>
+                    <td>end_location</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>Chandigarh ISBT</td>
+                    <td>Specific location</td>
+                </tr>
+                <tr>
+                    <td>distance_km</td>
+                    <td>No</td>
+                    <td>Number</td>
+                    <td>65.5</td>
+                    <td>Distance in kilometers</td>
+                </tr>
+                <tr>
+                    <td>estimated_duration_minutes</td>
+                    <td>No</td>
+                    <td>Number</td>
+                    <td>90</td>
+                    <td>Travel time in minutes</td>
+                </tr>
+                <tr>
+                    <td>trips_per_day</td>
+                    <td>No</td>
+                    <td>Number</td>
+                    <td>12</td>
+                    <td>Number of daily trips</td>
+                </tr>
+                <tr>
+                    <td>is_active</td>
+                    <td>No</td>
+                    <td>Boolean</td>
+                    <td>True</td>
+                    <td>True or False</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <h4>📝 Sample CSV Content:</h4>
+        <pre style="background: #f8f9fa; padding: 15px; border-radius: 5px; overflow-x: auto;">route_number,name,route_type,start_city,end_city,start_location,end_location,distance_km,estimated_duration_minutes,trips_per_day,is_active
+PB-001,Ludhiana to Chandigarh Express,EXPRESS,Ludhiana,Chandigarh,Ludhiana Bus Stand,Chandigarh ISBT,65.5,90,12,True
+PB-002,Amritsar to Jalandhar,REGULAR,Amritsar,Jalandhar,Golden Temple,Jalandhar City,85.2,105,8,True
+PB-003,Chandigarh Circular Route,CIRCULAR,Chandigarh,Chandigarh,Sector 17,Sector 17,25.0,60,15,True</pre>
+        
+        <a href="data:text/csv;charset=utf-8,route_number%2Cname%2Croute_type%2Cstart_city%2Cend_city%2Cstart_location%2Cend_location%2Cdistance_km%2Cestimated_duration_minutes%2Ctrips_per_day%2Cis_active%0APB-001%2CLudhiana%20to%20Chandigarh%20Express%2CEXPRESS%2CLudhiana%2CChandigarh%2CLudhiana%20Bus%20Stand%2CChandigarh%20ISBT%2C65.5%2C90%2C12%2CTrue" 
+           download="routes_sample.csv" class="download-sample">
+            ⬇️ Download Sample CSV
+        </a>
+    </div>
+    
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="upload-box" onclick="document.getElementById('file-input').click()">
+            <h2>📂 Click to Select CSV File</h2>
+            <p style="color: #6c757d;">Or drag and drop your file here</p>
+            <p style="font-size: 14px; color: #6c757d;">Supported format: .csv</p>
+            <input type="file" 
+                   id="file-input" 
+                   name="csv_file" 
+                   accept=".csv" 
+                   class="file-input" 
+                   required
+                   onchange="document.getElementById('file-name').textContent = this.files[0].name">
+            <p id="file-name" style="color: #417690; font-weight: bold; margin-top: 10px;"></p>
+        </div>
+        
+        <div style="text-align: center;">
+            <button type="submit" class="upload-btn">
+                🚀 Upload and Import Routes
+            </button>
+            <a href="{% url 'admin:core_route_changelist' %}" 
+               style="display: inline-block; margin-left: 15px; padding: 12px 30px; color: #666; text-decoration: none;">
+                ❌ Cancel
+            </a>
+        </div>
+    </form>
+    
+    <div style="margin-top: 30px; padding: 15px; background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 5px;">
+        <h4 style="margin-top: 0;">💡 Tips:</h4>
+        <ul>
+            <li>Make sure your CSV uses comma (,) as separator</li>
+            <li>First row must contain column names exactly as shown above</li>
+            <li>Existing routes (matching route_number) will be updated</li>
+            <li>New routes will be created automatically</li>
+            <li>You can import hundreds of routes in one go!</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

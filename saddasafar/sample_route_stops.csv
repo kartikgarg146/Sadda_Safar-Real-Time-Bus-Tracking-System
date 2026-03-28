@@ -1,0 +1,39 @@
+route_number,stop_name,stop_order,latitude,longitude,scheduled_arrival_time,scheduled_departure_time,is_major_stop
+PB-201,Patiala Bus Stand,1,30.3398,76.3869,06:00,06:05,True
+PB-201,Zirakpur,2,30.6422,76.8177,06:40,06:45,True
+PB-201,Chandigarh ISBT-43,3,30.7333,76.7794,07:15,07:15,True
+PB-202,Bathinda Junction,1,30.2110,74.9455,07:00,07:10,True
+PB-202,Mansa,2,29.9888,75.3927,08:15,08:25,True
+PB-202,Faridkot,3,30.6704,74.7553,09:10,09:20,True
+PB-202,Muktsar,4,30.4755,74.5161,10:00,10:10,True
+PB-202,Golden Temple Complex,5,31.6200,74.8765,11:00,11:00,True
+PB-203,Sector 70 Mohali,1,30.7046,76.7179,08:00,08:02,True
+PB-203,Sector 59 Mohali,2,30.7094,76.6938,08:12,08:14,False
+PB-203,Sector 47 Mohali,3,30.7213,76.6775,08:24,08:26,False
+PB-203,Phase 10 Mohali,4,30.7307,76.6942,08:36,08:38,True
+PB-203,Sector 70 Mohali,5,30.7046,76.7179,08:50,08:50,True
+PB-204,Jalandhar City Center,1,31.3260,75.5762,09:00,09:05,True
+PB-204,Phillaur,2,31.0187,75.7905,09:35,09:40,False
+PB-204,Ludhiana Railway Station,3,30.9010,75.8573,10:30,10:30,True
+PB-205,Hoshiarpur Bus Stand,1,31.5342,75.9116,05:30,05:35,True
+PB-205,Dasuya,2,31.8169,75.6535,06:15,06:20,False
+PB-205,Anandpur Sahib,3,31.2390,76.5026,07:00,07:10,True
+PB-205,Rupnagar,4,30.9647,76.5319,07:40,07:45,False
+PB-205,Chandigarh Sector 17,5,30.7417,76.7681,08:30,08:30,True
+PB-206,Gurdaspur Bus Stand,1,32.0364,75.4044,10:00,10:05,True
+PB-206,Dinanagar,2,32.1387,75.4750,10:25,10:30,False
+PB-206,Pathankot Cantt,3,32.2746,75.6521,11:00,11:00,True
+PB-207,Sangrur City,1,30.2450,75.8417,11:30,11:35,True
+PB-207,Sunam,2,30.1286,75.7996,12:00,12:05,False
+PB-207,Patiala Fort,3,30.3398,76.3869,12:40,12:40,True
+PB-208,Jagatjit Palace,1,31.3807,75.3790,13:00,13:02,True
+PB-208,Kapurthala Railway Station,2,31.3802,75.3861,13:12,13:14,False
+PB-208,Sultanpur Lodhi,3,31.2149,75.1932,13:30,13:32,True
+PB-208,Jagatjit Palace,4,31.3807,75.3790,13:50,13:50,True
+PB-209,Moga Bus Stand,1,30.8159,75.1709,14:00,14:05,True
+PB-209,Zira,2,30.9687,74.9912,14:40,14:45,False
+PB-209,Ferozepur Cantt,3,30.9257,74.6142,15:40,15:40,True
+PB-210,Faridkot Fort,1,30.6704,74.7553,16:00,16:05,True
+PB-210,Kotkapura,2,30.5819,74.8333,16:45,16:50,True
+PB-210,Maur Mandi,3,30.0833,75.2500,17:30,17:35,False
+PB-210,Bathinda Thermal Plant,4,30.2110,74.9455,18:10,18:10,True

@@ -1,0 +1,232 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+<style>
+    .upload-container {
+        max-width: 900px;
+        margin: 30px auto;
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .upload-box {
+        border: 3px dashed #417690;
+        border-radius: 8px;
+        padding: 40px;
+        text-align: center;
+        background: #f8f9fa;
+        margin: 20px 0;
+    }
+    
+    .upload-box:hover {
+        background: #e9ecef;
+        cursor: pointer;
+    }
+    
+    .file-input {
+        display: none;
+    }
+    
+    .upload-btn {
+        background: #417690;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 5px;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+    
+    .upload-btn:hover {
+        background: #2d5468;
+    }
+    
+    .format-guide {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 5px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .format-guide h3 {
+        margin-top: 0;
+        color: #856404;
+    }
+    
+    .csv-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 15px 0;
+        font-size: 13px;
+    }
+    
+    .csv-table th,
+    .csv-table td {
+        border: 1px solid #dee2e6;
+        padding: 8px;
+        text-align: left;
+    }
+    
+    .csv-table th {
+        background: #f8f9fa;
+        font-weight: bold;
+    }
+    
+    .required {
+        color: #dc3545;
+    }
+    
+    .download-sample {
+        display: inline-block;
+        background: #28a745;
+        color: white;
+        padding: 10px 20px;
+        text-decoration: none;
+        border-radius: 5px;
+        margin: 10px 0;
+    }
+    
+    .download-sample:hover {
+        background: #218838;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <h1>📤 Bulk Import Buses from CSV</h1>
+    <p>Upload a CSV file to create or update multiple buses at once.</p>
+    
+    <div class="format-guide">
+        <h3>📋 CSV Format Requirements</h3>
+        <p>Your CSV file must include the following columns:</p>
+        
+        <table class="csv-table">
+            <thead>
+                <tr>
+                    <th>Column Name</th>
+                    <th>Required</th>
+                    <th>Type</th>
+                    <th>Example</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>bus_number</td>
+                    <td class="required">✅ Yes</td>
+                    <td>Text</td>
+                    <td>PB07-AA-1234</td>
+                    <td>Unique bus registration</td>
+                </tr>
+                <tr>
+                    <td>bus_type</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>EXPRESS</td>
+                    <td>ORDINARY, EXPRESS, DELUXE, or AC</td>
+                </tr>
+                <tr>
+                    <td>route_number</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>PB-001</td>
+                    <td>Must match existing route</td>
+                </tr>
+                <tr>
+                    <td>driver_name</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>Rajinder Singh</td>
+                    <td>Driver's full name</td>
+                </tr>
+                <tr>
+                    <td>driver_phone</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>9876543210</td>
+                    <td>10-digit mobile number</td>
+                </tr>
+                <tr>
+                    <td>capacity</td>
+                    <td>No</td>
+                    <td>Number</td>
+                    <td>45</td>
+                    <td>Seating capacity</td>
+                </tr>
+                <tr>
+                    <td>status</td>
+                    <td>No</td>
+                    <td>Text</td>
+                    <td>ACTIVE</td>
+                    <td>ACTIVE, INACTIVE, MAINTENANCE, DELAYED</td>
+                </tr>
+                <tr>
+                    <td>is_demo</td>
+                    <td>No</td>
+                    <td>Boolean</td>
+                    <td>False</td>
+                    <td>True or False</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <h4>📝 Sample CSV Content:</h4>
+        <pre style="background: #f8f9fa; padding: 15px; border-radius: 5px; overflow-x: auto;">bus_number,bus_type,route_number,driver_name,driver_phone,capacity,status,is_demo
+PB07-AA-1234,EXPRESS,PB-001,Rajinder Singh,9876543210,45,ACTIVE,False
+PB07-BB-5678,DELUXE,PB-001,Gurpreet Kaur,9876543211,40,ACTIVE,False
+PB14-CC-9012,ORDINARY,PB-002,Harjit Patel,9876543212,50,ACTIVE,False
+PB14-DD-3456,AC,PB-002,Simran Verma,9876543213,35,ACTIVE,False</pre>
+        
+        <a href="data:text/csv;charset=utf-8,bus_number%2Cbus_type%2Croute_number%2Cdriver_name%2Cdriver_phone%2Ccapacity%2Cstatus%2Cis_demo%0APB07-AA-1234%2CEXPRESS%2CPB-001%2CRajinder%20Singh%2C9876543210%2C45%2CACTIVE%2CFalse%0APB07-BB-5678%2CDELUXE%2CPB-001%2CGurpreet%20Kaur%2C9876543211%2C40%2CACTIVE%2CFalse" 
+           download="buses_sample.csv" class="download-sample">
+            ⬇️ Download Sample CSV
+        </a>
+    </div>
+    
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="upload-box" onclick="document.getElementById('file-input').click()">
+            <h2>📂 Click to Select CSV File</h2>
+            <p style="color: #6c757d;">Or drag and drop your file here</p>
+            <p style="font-size: 14px; color: #6c757d;">Supported format: .csv</p>
+            <input type="file" 
+                   id="file-input" 
+                   name="csv_file" 
+                   accept=".csv" 
+                   class="file-input" 
+                   required
+                   onchange="document.getElementById('file-name').textContent = this.files[0].name">
+            <p id="file-name" style="color: #417690; font-weight: bold; margin-top: 10px;"></p>
+        </div>
+        
+        <div style="text-align: center;">
+            <button type="submit" class="upload-btn">
+                🚀 Upload and Import Buses
+            </button>
+            <a href="{% url 'admin:core_bus_changelist' %}" 
+               style="display: inline-block; margin-left: 15px; padding: 12px 30px; color: #666; text-decoration: none;">
+                ❌ Cancel
+            </a>
+        </div>
+    </form>
+    
+    <div style="margin-top: 30px; padding: 15px; background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 5px;">
+        <h4 style="margin-top: 0;">💡 Tips:</h4>
+        <ul>
+            <li>Routes must already exist before importing buses</li>
+            <li>If route_number is empty, bus will have no assigned route</li>
+            <li>Existing buses (matching bus_number) will be updated</li>
+            <li>New buses will be created automatically</li>
+            <li>Make sure phone numbers are valid 10-digit numbers</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

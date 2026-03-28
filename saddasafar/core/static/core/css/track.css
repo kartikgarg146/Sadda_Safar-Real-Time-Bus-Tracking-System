@@ -1,0 +1,519 @@
+/* ===================================
+   Track Bus Page Styles
+   =================================== */
+
+/* ===================================
+   Layout
+   =================================== */
+.tracking-container {
+    display: flex;
+    height: calc(100vh - var(--header-height));
+    position: relative;
+}
+
+.tracking-map {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+}
+
+.info-panel {
+    width: 380px;
+    height: 100%;
+    background: var(--bg-white);
+    border-left: 1px solid var(--border-color);
+    overflow-y: auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* ===================================
+   Info Cards
+   =================================== */
+.info-card {
+    background: var(--bg-white);
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.info-card-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+}
+
+.info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--bg-light);
+}
+
+.info-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.info-label {
+    font-size: 0.8125rem;
+    color: var(--text-gray);
+    font-weight: 500;
+}
+
+.info-value {
+    font-size: 0.875rem;
+    color: var(--text-dark);
+    font-weight: 600;
+}
+
+/* ===================================
+   Status Grid
+   =================================== */
+.status-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+}
+
+.status-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: var(--bg-light);
+    border-radius: 0.5rem;
+}
+
+.status-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.status-icon-time {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.status-icon-speed {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.status-icon-update {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+.status-label {
+    font-size: 0.75rem;
+    color: var(--text-gray);
+    margin-bottom: 0.125rem;
+}
+
+.status-value {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+/* ===================================
+   Status Badges
+   =================================== */
+.status-badge {
+    padding: 0.375rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+.status-active {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-delayed {
+    background: #fed7aa;
+    color: #9a3412;
+}
+
+.status-inactive {
+    background: #e5e7eb;
+    color: #4b5563;
+}
+
+.status-maintenance {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.demo-badge {
+    padding: 0.375rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #fef3c7;
+    color: #92400e;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+/* ===================================
+   Route Stops
+   =================================== */
+.stops-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.stop-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    background: var(--bg-light);
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.stop-item:hover {
+    background: #dbeafe;
+    transform: translateX(2px);
+}
+
+.stop-item.current-stop {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.stop-item.current-stop .stop-number {
+    background: white;
+    color: #667eea;
+}
+
+.stop-item.current-stop .stop-name,
+.stop-item.current-stop .stop-time {
+    color: white;
+}
+
+.stop-item.passed-stop {
+    opacity: 0.5;
+}
+
+.stop-number {
+    min-width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.stop-details {
+    flex: 1;
+}
+
+.stop-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 0.25rem;
+}
+
+.stop-time {
+    font-size: 0.75rem;
+    color: var(--text-gray);
+}
+
+.stop-major {
+    display: inline-block;
+    padding: 0.125rem 0.375rem;
+    background: #fef3c7;
+    color: #92400e;
+    border-radius: 0.25rem;
+    font-size: 0.625rem;
+    font-weight: 600;
+    margin-left: 0.5rem;
+}
+
+/* ===================================
+   Demo Controls
+   =================================== */
+.demo-controls {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-color: #fbbf24;
+}
+
+.demo-btn {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: none;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.demo-btn-start {
+    background: #10b981;
+    color: white;
+}
+
+.demo-btn-start:hover {
+    background: #059669;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+}
+
+.demo-btn-stop {
+    background: #ef4444;
+    color: white;
+}
+
+.demo-btn-stop:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+}
+
+.demo-status {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #92400e;
+    font-weight: 600;
+    margin-top: 0.5rem;
+}
+
+/* ===================================
+   Map Customizations
+   =================================== */
+.bus-marker-icon {
+    background: var(--primary-color);
+    border: 3px solid white;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.bus-popup {
+    font-family: inherit;
+}
+
+.bus-popup h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+.bus-popup p {
+    margin: 0.25rem 0;
+    font-size: 0.875rem;
+    color: var(--text-gray);
+}
+
+/* Route path styling */
+.route-path {
+    stroke: var(--primary-color);
+    stroke-width: 4;
+    stroke-opacity: 0.6;
+    fill: none;
+}
+
+.traveled-path {
+    stroke: #10b981;
+    stroke-width: 4;
+    stroke-opacity: 0.8;
+    fill: none;
+}
+
+/* ===================================
+   Loading State
+   =================================== */
+.tracking-loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1000;
+    background: white;
+    padding: 2rem;
+    border-radius: 0.75rem;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+}
+
+.tracking-loading .spinner {
+    margin: 0 auto 1rem;
+}
+
+/* ===================================
+   Responsive Design
+   =================================== */
+@media (max-width: 1024px) {
+    .info-panel {
+        width: 320px;
+    }
+}
+
+@media (max-width: 768px) {
+    .tracking-container {
+        flex-direction: column;
+    }
+    
+    .tracking-map {
+        height: 50vh;
+    }
+    
+    .info-panel {
+        width: 100%;
+        height: 50vh;
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+    }
+    
+    .status-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===================================
+   Animations
+   =================================== */
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.pulsing {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.time-ago {
+    font-size: 0.75rem;
+}
+
+/* ===================================
+   Scrollbar for Info Panel
+   =================================== */
+.info-panel::-webkit-scrollbar {
+    width: 6px;
+}
+
+.info-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.info-panel::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+}
+
+.info-panel::-webkit-scrollbar-thumb:hover {
+    background: var(--text-light);
+}
+
+.stops-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.stops-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.stops-list::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 2px;
+}
+
+/* ===================================
+   SMS Request Button
+   =================================== */
+.sms-request-btn {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 15px;
+    width: 100%;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.sms-request-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3);
+}
+
+.sms-request-btn:disabled {
+    background: #d1d5db;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.sms-request-btn.requesting {
+    background: #f59e0b;
+}
+
+.sms-status {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.sms-status.success {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.sms-status.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.sms-status.info {
+    background: #dbeafe;
+    color: #1e40af;
+}

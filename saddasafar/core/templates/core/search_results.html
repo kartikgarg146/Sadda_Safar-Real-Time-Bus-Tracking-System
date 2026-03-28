@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Available Buses - SaddaSafar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .route-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .route-arrow {
+            font-size: 2rem;
+            color: #667eea;
+        }
+
+        .city {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .date-info {
+            margin-top: 10px;
+            color: #666;
+        }
+
+        .bus-count {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .filters {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .bus-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .bus-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .bus-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .bus-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .bus-number {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .bus-type {
+            background: #10b981;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .bus-type.express {
+            background: #ef4444;
+        }
+
+        .bus-type.deluxe {
+            background: #f59e0b;
+        }
+
+        .bus-type.ac {
+            background: #3b82f6;
+        }
+
+        .timing-section {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .time-box {
+            text-align: center;
+        }
+
+        .time {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .location {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .duration-line {
+            flex: 1;
+            min-width: 150px;
+            position: relative;
+        }
+
+        .line {
+            height: 2px;
+            background: #e0e0e0;
+            position: relative;
+        }
+
+        .duration {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 5px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .bus-details {
+            display: flex;
+            gap: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+            flex-wrap: wrap;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #666;
+        }
+
+        .track-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+
+        .track-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .no-buses {
+            background: white;
+            padding: 60px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .no-buses h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .no-buses p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 768px) {
+            .timing-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .duration-line {
+                order: -1;
+            }
+
+            .time-box {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .time {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="route-info">
+                <span class="city">{{ from_city }}</span>
+                <span class="route-arrow">→</span>
+                <span class="city">{{ to_city }}</span>
+                <span class="bus-count">{{ buses|length }} Buses Available</span>
+            </div>
+            <div class="date-info">
+                📅 {{ travel_date|date:"D, d M Y" }}
+            </div>
+        </div>
+
+        <div class="filters">
+            <button class="filter-btn active" onclick="filterBuses('all')">All Buses</button>
+            <button class="filter-btn" onclick="filterBuses('ORDINARY')">Ordinary</button>
+            <button class="filter-btn" onclick="filterBuses('EXPRESS')">Express</button>
+            <button class="filter-btn" onclick="filterBuses('DELUXE')">Deluxe</button>
+            <button class="filter-btn" onclick="filterBuses('AC')">AC</button>
+        </div>
+
+        <div class="bus-list" id="busList">
+            {% if buses %}
+                {% for bus in buses %}
+                <div class="bus-card" data-type="{{ bus.bus_type }}" onclick="trackBus({{ bus.id }})">
+                    <div class="bus-header">
+                        <div>
+                            <div class="bus-number">🚌 {{ bus.bus_number }}</div>
+                            <div style="color: #666; margin-top: 5px;">Driver: {{ bus.driver_name }}</div>
+                        </div>
+                        <span class="bus-type {% if bus.bus_type == 'EXPRESS' %}express{% elif bus.bus_type == 'DELUXE' %}deluxe{% elif bus.bus_type == 'AC' %}ac{% endif %}">
+                            {{ bus.bus_type }}
+                        </span>
+                    </div>
+
+                    <div class="timing-section">
+                        <div class="time-box">
+                            <div class="time">{{ bus.departure_time|date:"H:i" }}</div>
+                            <div class="location">{{ from_city }}</div>
+                        </div>
+
+                        <div class="duration-line">
+                            <div class="duration">{{ bus.duration }} min</div>
+                            <div class="line"></div>
+                        </div>
+
+                        <div class="time-box">
+                            <div class="time">{{ bus.arrival_time|date:"H:i" }}</div>
+                            <div class="location">{{ to_city }}</div>
+                        </div>
+                    </div>
+
+                    <div class="bus-details">
+                        <div class="detail-item">
+                            <span>🪑</span>
+                            <span>{{ bus.capacity }} Seats</span>
+                        </div>
+                        <div class="detail-item">
+                            <span>📏</span>
+                            <span>{{ bus.distance }} km</span>
+                        </div>
+                        <div class="detail-item">
+                            <span>⚡</span>
+                            <span>{{ bus.average_speed }} km/h avg</span>
+                        </div>
+                        <div class="detail-item">
+                            <span>💰</span>
+                            <span>₹{{ bus.estimated_fare }}</span>
+                        </div>
+                    </div>
+
+                    <button class="track-btn" onclick="event.stopPropagation(); trackBus({{ bus.id }})">
+                        📍 Track Live Location
+                    </button>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-buses">
+                    <h2>😔 No Buses Found</h2>
+                    <p>No buses available for this route on the selected date.</p>
+                    <p style="margin-top: 10px;">Please try a different route or date.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        function filterBuses(type) {
+            const cards = document.querySelectorAll('.bus-card');
+            const buttons = document.querySelectorAll('.filter-btn');
+
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            cards.forEach(card => {
+                if (type === 'all' || card.dataset.type === type) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function trackBus(busId) {
+            window.location.href = `/live-track/${busId}/`;
+        }
+    </script>
+</body>
+</html>
