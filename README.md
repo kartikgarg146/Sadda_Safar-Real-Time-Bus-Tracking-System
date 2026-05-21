@@ -17,10 +17,6 @@ When a bus driver goes **offline** (stops sending GPS updates), the system autom
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- Python 3.8+
-- Git
-
 ### Installation
 
 1. **Clone the repository**
