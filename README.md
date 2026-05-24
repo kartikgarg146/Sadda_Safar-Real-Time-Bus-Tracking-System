@@ -13,7 +13,7 @@ Real-time bus tracking system for Punjab with offline SMS tracking feature.
 
 ## 🆕 SMS Tracking Feature
 
-When a bus driver goes **offline** (stops sending GPS updates), the system automatically sends **SMS location updates** to registered phone numbers using Twilio API.
+When a bus driver goes **offline**, the system automatically sends **SMS location updates** to registered phone numbers using Twilio API.
 
 ## 🚀 Getting Started
 
