@@ -4,7 +4,7 @@ Real-time bus tracking system for Punjab with offline SMS tracking feature.
 
 ## ✨ Features
 
-- 📍 **Real-time GPS Tracking** - Live bus location updates every 30 seconds
+- 📍 **Real-time GPS Tracking** - Live bus location updates every 10 seconds
 - 🗺️ **Interactive Maps** - Leaflet.js powered live tracking interface
 - 📱 **Offline SMS Tracking** - Automatic SMS updates every 10 seconds when driver goes offline (NEW!)
 - 🚦 **Driver & Passenger Views** - Separate interfaces for drivers and passengers
